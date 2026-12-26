@@ -120,7 +120,7 @@ function draw(){
   const c=C();if(!c&&view!=='home')view='home';
   const s=view==='step'?BY[pick]:null;if(view==='step'&&!s)view='customer';
   const [h,b]=view==='home'?home():view==='customer'?customer(c):view==='end'?end(c):step(c,s);
-  $('head').innerHTML=h+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
+  $('head').innerHTML=h+(local&&view==='home'?'<p>Test mode: customers are saved in this browser only. Reading notes and asking questions work only in Claude.</p>':'')+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
   $('body').innerHTML=b;
   const key=[view,cur,view==='step'?pick+help:view==='end'?stage:''].join();
   if(key!==last){$('body').classList.remove('in');void $('body').offsetWidth;$('body').classList.add('in');if(last){scrollTo(0,0);if(!$('dlg').open)$('head').querySelector('h1')?.focus({preventScroll:true})}last=key}
@@ -266,17 +266,27 @@ Customer status: ${headline(c)}
 Step on screen: ${s.t}. Meaning: ${s.x} What to do: ${s.y} Done when: ${s.k.join('; ')}. Their notes: ${st(s.id,c).n||'none'}
 Question: """${x}"""`,{signal,cache:false,onText:({text})=>{if(!signal.aborted)o.textContent=text}})})}
 
+// outside Claude (for example on your own website) customers are kept in this browser only
+let local=false;
+function browserDb(){const K='carrie-customers';let all={},next=null;
+  try{all=JSON.parse(localStorage.getItem(K))||{}}catch{}
+  const emit=()=>next({metadata:{fromCache:false},docs:Object.entries(all).map(([id,v])=>({id,data:()=>structuredClone(v)}))});
+  const put=()=>{localStorage.setItem(K,JSON.stringify(all));emit()};
+  const merge=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?merge(o[k]||{},b[k]):b[k];return o};
+  return{collection:()=>({onSnapshot:f=>{next=f;emit()}}),doc:p=>{const id=p.split('/')[1];return{
+    set:async d=>{all[id]=d;put()},update:async d=>{all[id]=merge(all[id]||{},d);put()},delete:async()=>{delete all[id];put()}}}}}
+
 // start
 const H=window.claude?.hot;
 H?.snapshot?.(()=>{const t=['tell','notebox'].find(i=>$(i)&&$('dlg').open);return{cur,view,stage,pick,help,box:t?[t==='notebox'?'note':$('go').dataset.a==='read'?'paste':'ask',t,$(t).value]:null}});
 function boot(d){d=d||{};if(d.view&&d.cur!=null){cur=d.cur;stage=d.stage|0;pick=d.pick??null;help=!!d.help}
   const back=()=>{if(!d.view||!docs[cur])return;view=d.view;const x=d.box;d={};draw();if(x&&(x[0]==='paste'||BY[pick])){act[x[0]]();$(x[1]).value=x[2]}};
   (async()=>{
-    if(!window.claude?.use){fail='Open this page in Claude to see and save your customers.';draw();return}
+    local=!window.claude?.use;
     draw();
-    window.claude.use('sample').then(s=>sample=s).catch(()=>{});
-    window.claude.use('user').then(async u=>{if(!u)return;const id=await u.id(),p=id?await u.profiles([id]):{};who=String(p?.[id]?.name||'').trim().split(/\s+/)[0];readonly=(await u.can('data.write'))===false;draw()}).catch(()=>{});
-    db=await window.claude.use('db').catch(()=>null);
+    if(!local){window.claude.use('sample').then(s=>sample=s).catch(()=>{});
+    window.claude.use('user').then(async u=>{if(!u)return;const id=await u.id(),p=id?await u.profiles([id]):{};who=String(p?.[id]?.name||'').trim().split(/\s+/)[0];readonly=(await u.can('data.write'))===false;draw()}).catch(()=>{});}
+    db=local?browserDb():await window.claude.use('db').catch(()=>null);
     if(!db){fail="I can't reach your saved customers in this view. Open the page in Claude while signed in.";draw();return}
     const t=setTimeout(()=>{late=true;draw()},10000);
     db.collection('customers').onSnapshot(q=>{if(q.metadata.fromCache&&q.empty)return;if(!q.metadata.fromCache){clearTimeout(t);late=false;loaded=true}
