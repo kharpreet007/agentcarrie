@@ -40,6 +40,17 @@ main{padding-block:26px 64px}main>*+*{margin-top:26px}
 .card.jump{display:flex;gap:14px;align-items:center;margin-top:24px}.jump .dot{flex:none;width:40px;height:40px;border-radius:50%;background:var(--orange);display:grid;place-items:center}.jump .dot svg{width:22px;height:14px}
 .jump>span:nth-child(2){flex:1;min-width:0}.jump b{display:block}.jump b+span{font-weight:400;color:var(--dim);font-size:15px}.jump .go{font-size:26px;color:var(--dim)}
 @media(max-width:560px){.welcome{grid-template-columns:1fr;padding:20px}.welcome img{max-width:220px;margin:0 auto}.welcome h1{font-size:30px}}
+@media(max-width:999px){.hasbuddy main{padding-bottom:110px}}
+@media(max-width:999px){body.hasbuddy #toast{bottom:96px}}
+#buddy{position:fixed;left:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#me{padding:0;border:0;background:none;min-height:0;cursor:pointer}#me .figure{display:none}#me .mini{display:block}#me .mini .face{width:64px;height:64px;box-shadow:0 6px 20px #0b3b2b40;border:3px solid #fff;background:#e6f2ec}
+#bubble{display:none;position:relative;width:min(250px,calc(100vw - 28px));background:var(--card);border:2px solid var(--green);border-radius:16px 16px 16px 4px;padding:14px 14px 12px;box-shadow:0 10px 30px #0b3b2b33;font-size:15px;line-height:1.45}
+#buddy.open #bubble{display:block}#bubble p{margin:0 22px 10px 0}#bubble>div{display:grid;gap:6px}#bubble>div button{min-height:40px;padding:6px 12px;font-size:15px}
+#hush{position:absolute;top:4px;right:4px;border:0;background:none;min-height:0;width:30px;height:30px;padding:0;font-size:22px;color:var(--dim)}
+@media(min-width:1000px){#me .figure{display:block;width:100px}#me .figure svg{width:100%;height:auto;display:block}#me .mini{display:none}}
+@media(prefers-reduced-motion:no-preference){#buddy .eyes{animation:blink 4.5s infinite;transform-origin:60px 58px}#me .arm{animation:wave 1.2s ease-in-out 3;transform-origin:88px 112px}#me:hover .arm{animation:wave .8s ease-in-out infinite}
+#me .figure{animation:breathe 3.6s ease-in-out infinite}#buddy.hop #me{animation:hop .6s ease 3}#buddy.open #bubble{animation:popin .25s ease-out}
+@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}@keyframes breathe{50%{transform:translateY(-4px)}}@keyframes hop{40%{transform:translateY(-22px)}}@keyframes popin{from{opacity:0;transform:translateY(8px)}}}
 .ends{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--dim)}
 .card{display:block;width:100%;text-align:left;padding:18px 20px;margin-top:14px;border-radius:14px;box-shadow:var(--shadow)}.card h2+span{font-weight:400;color:var(--dim)}.card .road{margin-top:12px}
 .face{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none}.hello{display:flex;gap:18px;align-items:center}.hello .face{width:112px;height:112px;box-shadow:var(--shadow)}.hello.small .face{width:84px;height:84px}.who{display:flex;gap:10px;align-items:center}
@@ -69,6 +80,7 @@ dialog form>*+*,dialog>*+*{margin-top:14px}
 <header><div class="wrap" id="head"><h1>Carrie</h1><p>Opening your customers...</p></div></header>
 <main class="wrap" id="body"></main>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<aside id="buddy" hidden><div id="bubble" role="status" aria-live="polite"></div><button id="me" data-a="buddy" aria-controls="bubble" aria-label="Carrie, your assistant"></button></aside>
 
 <script src="guide.js"></script>
 <script>
@@ -156,10 +168,8 @@ const TRUCK='<svg viewBox="0 0 20 12" aria-hidden="true" fill="#15201b"><path d=
 const road=c=>{const i=now(c),n=GUIDE[i][3].length,p=Math.min(100,(i+(n-stageOpen(c,i).length)/n)/12*100);
   return `<div class="road" role="img" aria-label="Stage ${i+1} of 12: ${GUIDE[i][0]}"><b style="width:${p}%"></b><span style="position:absolute;inset:0 16px"><i style="left:${p}%">${TRUCK}</i></span></div><div class="ends" aria-hidden="true"><span>Presales</span><span>Stage ${i+1} of 12</span><span>Handover</span></div>`};
 
-const FACE=cls=>`<svg class="face ${cls}" viewBox="0 0 120 120" role="img" aria-label="Carrie"><circle cx="60" cy="60" r="60" fill="#eef4f0"/><path fill="#241712" d="M60 14c-25 0-38 18-38 42v34q14 8 24-2h28q10 10 24 2V56c0-24-13-42-38-42z"/>
- <path fill="#00573f" d="M20 120c2-22 18-30 40-30s38 8 40 30z"/><path fill="#e7a97f" d="M51 76h18v20q-9 8-18 0z"/><path fill="#fff" d="M48 90l12 22 12-22-12 6z"/><path fill="#003f2e" d="M48 90l-8 6 14 20 6-4zM72 90l8 6-14 20-6-4z"/><circle cx="82" cy="104" r="3.5" fill="#ff7a35"/><ellipse cx="60" cy="58" rx="26" ry="30" fill="#f3bd93"/><path fill="#241712" d="M33 56c-1-25 10-36 29-36 17 0 28 12 26 36-6-6-9-13-10-20-12 12-27 17-45 20z"/><g class="eyes" fill="#2b1a14"><ellipse cx="49" cy="59" rx="3.4" ry="4"/><ellipse cx="71" cy="59" rx="3.4" ry="4"/><g fill="#fff"><circle cx="50.2" cy="57.6" r="1.1"/><circle cx="72.2" cy="57.6" r="1.1"/></g></g>
-<path d="M43 51q6-4 12-1M65 50q6-3 12 1" fill="none" stroke="#2b1a14" stroke-width="2.2" stroke-linecap="round"/><path d="M60 62q-3 7 1 8" fill="none" stroke="#c98a63" stroke-width="2" stroke-linecap="round"/>
-<path class="mouth" d="M51 77q9 7 18 0q-9 3-18 0z" fill="#b8430a" stroke="#b8430a" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke="#ff7a35" stroke-width="2.4"><rect x="40" y="52" width="17" height="14" rx="6"/><rect x="63" y="52" width="17" height="14" rx="6"/><path d="M57 57q3-2 6 0"/></g></svg>`;
+const FACE=cls=>`<svg class="face ${cls}" viewBox="0 0 120 120" role="img" aria-label="Carrie"><path d="M22 120c2-22 16-32 38-32s36 10 38 32z" fill="#fff"/><path d="M26 120c2-19 11-28 24-30l10 22 10-22c13 2 22 11 24 30z" fill="#2b6a4b"/><path d="M51 90l9 22 9-22" stroke="#ff7a35" stroke-width="3" fill="none"/><circle cx="87" cy="62" r="13" fill="#1d1b2a"/><rect x="52" y="74" width="16" height="20" rx="7" fill="#c4855a"/><ellipse cx="60" cy="55" rx="27" ry="31" fill="#d99a6c"/><circle cx="33.5" cy="58" r="5" fill="#d99a6c"/><path d="M32 58C27 30 41 16 62 17c20 1 32 15 27 43-3-9-4-17-9-22-9 8-28 11-40 7-4 3-6 8-8 13z" fill="#1d1b2a"/><path d="M42 49q6-4 12-1M66 48q6-3 12 1" stroke="#1d1b2a" stroke-width="2.4" fill="none" stroke-linecap="round"/><g class="eyes"><ellipse cx="48.5" cy="58" rx="3.4" ry="4" fill="#1d1b2a"/><ellipse cx="71.5" cy="58" rx="3.4" ry="4" fill="#1d1b2a"/><circle cx="49.6" cy="56.6" r="1.1" fill="#fff"/><circle cx="72.6" cy="56.6" r="1.1" fill="#fff"/></g><path d="M60 61q-2 6 2 7" stroke="#b3744b" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="42" cy="68" r="4.5" fill="#e8805f" opacity=".35"/><circle cx="78" cy="68" r="4.5" fill="#e8805f" opacity=".35"/><g class="mouth"><path d="M50 73q10 10 20 0z" fill="#9c3b33"/><path d="M52.5 73.6h15q-2 2.6-7.5 2.6t-7.5-2.6z" fill="#fff"/></g></svg>`;
+const FIGURE='<svg viewBox="0 0 130 240" aria-hidden="true"><ellipse cx="62" cy="233" rx="40" ry="5" fill="#0b3b2b" opacity=".12"/><path d="M42 150h36l-3 76H63l-3-56-3 56H45z" fill="#2c3a5a"/><path d="M43 224h15v8H38q0-7 5-8zM62 224h15q5 1 5 8H62z" fill="#1d1b2a"/><g class="arm"><path d="M84 98q14 6 17 18l13-18 8 6-17 27q-6 5-11-1L80 118z" fill="#fff"/><path d="M112 99q-2-9 4-13 3 0 2 4 5-4 7 0 1 7-5 14z" fill="#d99a6c"/></g><path d="M36 100q4-12 16-14h16q12 2 16 14l-4 54H40z" fill="#fff"/><path d="M38 96q6-8 14-9l8 24 8-24q8 1 14 9l-3 58H41z" fill="#2b6a4b"/><path d="M60 111v43" stroke="#1f5139" stroke-width="1.6"/><path d="M44 134h11M65 134h11" stroke="#1f5139" stroke-width="3" stroke-linecap="round"/><path d="M51 88l9 30 9-30" stroke="#ff7a35" stroke-width="2.6" fill="none"/><rect x="54" y="116" width="12" height="15" rx="2" fill="#fff" stroke="#ff7a35" stroke-width="1.6"/><path d="M37 100q-10 8-10 26 0 12 12 14l14-2-1-10-14 1 6-22z" fill="#fff"/><g transform="rotate(-8 44 128)"><rect x="30" y="112" width="30" height="40" rx="3" fill="#c9793f"/><rect x="33" y="117" width="24" height="32" rx="1" fill="#fff"/><rect x="39" y="109" width="12" height="7" rx="2" fill="#8a8f98"/><path d="M36 125l2 2 4-4M36 134l2 2 4-4M45 126h9M45 135h9M37 143h17" stroke="#2b6a4b" stroke-width="1.6" fill="none"/></g><circle cx="52" cy="139" r="6" fill="#d99a6c"/><circle cx="87" cy="62" r="13" fill="#1d1b2a"/><rect x="52" y="74" width="16" height="20" rx="7" fill="#c4855a"/><ellipse cx="60" cy="55" rx="27" ry="31" fill="#d99a6c"/><circle cx="33.5" cy="58" r="5" fill="#d99a6c"/><path d="M32 58C27 30 41 16 62 17c20 1 32 15 27 43-3-9-4-17-9-22-9 8-28 11-40 7-4 3-6 8-8 13z" fill="#1d1b2a"/><path d="M42 49q6-4 12-1M66 48q6-3 12 1" stroke="#1d1b2a" stroke-width="2.4" fill="none" stroke-linecap="round"/><g class="eyes"><ellipse cx="48.5" cy="58" rx="3.4" ry="4" fill="#1d1b2a"/><ellipse cx="71.5" cy="58" rx="3.4" ry="4" fill="#1d1b2a"/><circle cx="49.6" cy="56.6" r="1.1" fill="#fff"/><circle cx="72.6" cy="56.6" r="1.1" fill="#fff"/></g><path d="M60 61q-2 6 2 7" stroke="#b3744b" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="42" cy="68" r="4.5" fill="#e8805f" opacity=".35"/><circle cx="78" cy="68" r="4.5" fill="#e8805f" opacity=".35"/><g class="mouth"><path d="M50 73q10 10 20 0z" fill="#9c3b33"/><path d="M52.5 73.6h15q-2 2.6-7.5 2.6t-7.5-2.6z" fill="#fff"/></g></svg>';
 const hello=(h,size='')=>`<div class="hello ${size}">${FACE('')}<div>${h}</div></div>`;
 
 // one screen at a time
@@ -173,7 +183,34 @@ const goStage=n=>{stage=Math.max(0,Math.min(GUIDE.length-1,n));draw()};
 let others=false,lastMem='';
 const lastOpen=()=>{try{return localStorage.getItem('carrie-last')||lastMem}catch{return lastMem}};
 const remember=id=>{lastMem=id;try{localStorage.setItem('carrie-last',id)}catch{}};
+// Carrie the character: she stays in the corner and says what matters on this screen
+let chat=null,topic='',seen=''; // chat: null = follow the screen width, true/false = the person's choice
+const chatOpen=()=>chat??innerWidth>=1180;
+const b_=(a,t,k='')=>`<button class="${k}" data-a="${a}">${t}</button>`;
+function progress(c){const all=ALL.length,done=all-GUIDE.reduce((n,g,i)=>n+stageOpen(c,i).length,0),w=waits(c).length,d=hyDay(c);
+  return `${esc(c.name)} has ${done} of ${all} steps closed. ${w?plural(w,'step')+(w===1?' is':' are')+' waiting for a reply. ':''}${d===null?'No go-live date yet.':d<0?'Go-live is in '+plural(-d,'day')+'.':d===0?'Go-live is today!':'Go-live was '+plural(d,'day')+' ago.'}`}
+function says(){
+  const c=view==='home'?docs[docs[lastOpen()]?lastOpen():Object.keys(docs)[0]]:C();
+  if(!c)return["Add your first customer and I'll walk you through every step.",''];
+  if(topic==='how')return[progress(c),b_('topicnext',"What's next?",'main')];
+  const more=b_('how','How are we doing?');
+  if(view==='home'){const n=next(c);return[n?`${esc(c.name)} is waiting. Next up: <b>${esc(n.t)}</b>.`:progress(c),n?b_('gonext','Take me there','main')+more:more]}
+  if(view==='step'){const s=BY[pick],v=st(s.id,c);
+    if(closed(v.s))return["This one is already sorted. Shall we do the next?",b_('gonext','Next step','main')+more];
+    if(v.s==='waiting'){const n=v.d?days(parse(v.d),today()):0;return[`${n>0?'No reply for '+plural(n,'day')+'.':'Sent! Now we wait.'} A friendly reminder helps.`,b_('help','Write a reminder','main')+more]}
+    return[help?"Copy the message, send it, then press <b>I sent it</b>. I'll remember you're waiting.":"Tick the boxes as you go. Stuck? I'll show you how.",(help?'':b_('help','Show me how','main'))+(sample?b_('ask','Ask me anything'):'')+more]}
+  if(view==='end'){const n=next(c);return[stageOpen(c,stage).length?"Good work. Nothing more you can push here today.":"Stage finished! You're doing brilliantly.",(n&&n.n!==stage?b_('gonext',"What's next?",'main'):'')+more]}
+  const n=next(c),w=waits(c).length;
+  return[n?`Next up: <b>${esc(n.t)}</b>.${w?' Also, '+(w===1?'1 reply':w+' replies')+' pending.':''}`:w?`We're waiting on ${(w===1?'1 reply':w+' replies')}. Want to chase?`:progress(c),(n?b_('gonext','Take me there','main'):w?b_('waits','Show them','main'):'')+more]}
+function buddy(){
+  const on=loaded&&!fail;$('buddy').hidden=!on;document.body.classList.toggle('hasbuddy',on);if(!on)return;
+  const key=[view,cur,pick,stage].join();if(key!==seen){seen=key;topic=''}
+  if(!$('me').firstChild)$('me').innerHTML=`<span class="figure">${FIGURE}</span><span class="mini">${FACE('')}</span>`;
+  const open=chatOpen(),[t,btns]=says(),html=`<button id="hush" data-a="hush" aria-label="Close">\u00d7</button><p>${t}</p><div>${btns}</div>`;
+  $('buddy').classList.toggle('open',open);$('me').setAttribute('aria-expanded',open);
+  if($('bubble').dataset.h!==html){$('bubble').dataset.h=html;$('bubble').innerHTML=html}}
 function draw(){
+  queueMicrotask(buddy);
   apply();
   const c=C();if(!c&&view!=='home')view='home';
   const s=view==='step'?BY[pick]:null;if(view==='step'&&!s)view='customer';
@@ -237,6 +274,8 @@ function enter(i,after=-1){ // first step that can be done now, looking forward 
   if(s){pick=s.id;view='step'}else view='end';draw()}
 function answer(s,v,msg){const i=GUIDE[s.n][3].findIndex(x=>x.id===s.id),back=pick;setSteps({[s.id]:v},msg);const u=undoFn;undoFn=()=>{u?.();pick=back;stage=s.n;view='step';help=false;draw()};enter(s.n,i)}
 const act={
+ buddy(){chat=!chatOpen();buddy()},hush(){chat=false;buddy();$('me').focus()},how(){topic='how';buddy()},topicnext(){topic='';buddy()},
+ gonext(){if(view==='home'){cur=docs[lastOpen()]?lastOpen():Object.keys(docs)[0];remember(cur)}const n=next(C());if(innerWidth<1180)chat=false;if(n)open(n.id);else{view='customer';draw()}},
  home(){view='home';others=false;draw()},others(){others=!others;draw()},customer(){view='customer';help=false;draw()},
  truckback(){goStage(stage-1)},truckfwd(){goStage(stage+1)},
  start(){if(stageOpen(C(),stage).length)enter(stage);else open(GUIDE[stage][3][0].id)},
@@ -297,6 +336,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.xl'))xlopen(false);
   else if(b.dataset.stageopen){stage=+b.dataset.stageopen;act.all()}
   else if(b.dataset.a)act[b.dataset.a](b)});
 function party(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  $('buddy').classList.remove('hop');void $('buddy').offsetWidth;$('buddy').classList.add('hop');
   for(let i=0;i<n;i++){const e=document.createElement('span');e.className='pop';e.setAttribute('aria-hidden','true');
     e.style.cssText=`background:${['#00573f','#ff7a35','#b8430a','#7fd6b4'][i%4]};--x:${(Math.random()-.5)*90}vw;--y:${(Math.random()-.6)*80}vh;--r:${Math.random()*720}deg`;
     e.addEventListener('animationend',()=>e.remove());document.body.append(e)}}
