@@ -26,6 +26,12 @@ main{padding-block:26px 64px}main>*+*{margin-top:26px}
 .road::before{content:"";position:absolute;inset:auto 0 0;height:8px;border-radius:4px;background:var(--line)}
 .road b{position:absolute;left:0;bottom:0;height:8px;border-radius:4px;background:var(--orange)}
 .road i{position:absolute;bottom:-12px;width:32px;height:32px;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:var(--shadow);transform:translateX(-50%);display:grid;place-items:center}.road svg{width:20px;height:12px}
+.drive{margin-top:18px}.drive input{-webkit-appearance:none;appearance:none;width:100%;height:46px;margin:0;padding:0;border:0;background:none;cursor:grab;touch-action:pan-y}.drive input:active{cursor:grabbing}
+.drive input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--orange) var(--p),var(--line) var(--p))}
+.drive input::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}.drive input::-moz-range-progress{height:8px;border-radius:4px;background:var(--orange)}
+.drive input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-18px;border:0;border-radius:50%;background:var(--truck) center/44px no-repeat}
+.drive input::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:50%;background:var(--truck) center/44px no-repeat}
+.drive .row{flex-wrap:nowrap;gap:8px;margin-top:6px;font-size:15px}.drive button{min-height:40px;padding:6px 14px;white-space:nowrap}.drive button:disabled{opacity:.35;cursor:default}.drive span{text-align:center}
 .ends{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--dim)}
 .card{display:block;width:100%;text-align:left;padding:18px 20px;margin-top:14px;border-radius:14px;box-shadow:var(--shadow)}.card h2+span{font-weight:400;color:var(--dim)}.card .road{margin-top:12px}
 .face{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none}.hello{display:flex;gap:18px;align-items:center}.hello .face{width:112px;height:112px;box-shadow:var(--shadow)}.hello.small .face{width:84px;height:84px}.who{display:flex;gap:10px;align-items:center}
@@ -150,27 +156,41 @@ const hello=(h,size='')=>`<div class="hello ${size}">${FACE('')}<div>${h}</div><
 let last='';
 const xlm=()=>`<div class="xl"><button class="main" data-a="xltoggle" aria-haspopup="true" aria-expanded="false">Excel <span aria-hidden="true">▾</span></button><div class="xlmenu"><button data-a="xlstage">This stage: ${esc(GUIDE[stage][0])}</button><button data-a="xlall">Everything</button></div></div>`;
 const bar=(l,a,r=`<span class="who">${FACE('')}Carrie</span>`)=>`<div class="row apart bar"><button class="plain" data-a="${a}">${l}</button>${r}</div>`;
+const truckArt='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44"><circle cx="22" cy="22" r="20" fill="#ff7a35" stroke="#fff" stroke-width="3"/><g transform="translate(9 14) scale(1.3)" fill="#15201b"><path d="M0 0h12v9H0zM13 3h4l3 3v3h-7z"/><circle cx="4" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></g></svg>')+'")';
+const drive=()=>`<div class="drive"><input type="range" id="truck" min="0" max="${GUIDE.length-1}" step="1" value="${stage}" style="--p:${stage/(GUIDE.length-1)*100}%" aria-label="Drive the truck to a stage" aria-valuetext="Stage ${stage+1}: ${esc(GUIDE[stage][0])}">
+ <div class="row apart"><button data-a="truckback"${stage?'':' disabled'}>\u2039 Back</button><span id="truckat" aria-live="polite">Stage ${stage+1} of ${GUIDE.length}: <b>${esc(GUIDE[stage][0])}</b></span><button data-a="truckfwd"${stage<GUIDE.length-1?'':' disabled'}>Next \u203a</button></div></div>`;
+const goStage=n=>{stage=Math.max(0,Math.min(GUIDE.length-1,n));draw()};
+let others=false,lastMem='';
+const lastOpen=()=>{try{return localStorage.getItem('carrie-last')||lastMem}catch{return lastMem}};
+const remember=id=>{lastMem=id;try{localStorage.setItem('carrie-last',id)}catch{}};
 function draw(){
   apply();
   const c=C();if(!c&&view!=='home')view='home';
   const s=view==='step'?BY[pick]:null;if(view==='step'&&!s)view='customer';
   const [h,b]=view==='home'?home():view==='customer'?customer(c):view==='end'?end(c):step(c,s);
+  const had=document.activeElement?.id==='truck';$('head').style.setProperty('--truck',truckArt);
   $('head').innerHTML=h+(local&&view==='home'?'<p>Test mode: customers are saved in this browser only. Reading notes and asking questions work only in Claude.</p>':'')+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
   $('body').innerHTML=b;
+  if(had)$('truck')?.focus({preventScroll:true});
   const key=[view,cur,view==='step'?pick+help:view==='end'?stage:''].join();
   if(key!==last){for(const x of ['head','body'])$(x).classList.remove('in');void $('body').offsetWidth;for(const x of ['head','body'])$(x).classList.add('in');if(last){scrollTo(0,0);if(!$('dlg').open)$('head').querySelector('h1')?.focus({preventScroll:true})}last=key}
 }
 function home(){
-  const ids=Object.keys(docs).sort((a,b)=>String(docs[a].name).localeCompare(String(docs[b].name))),hey=`Hey${who?' '+esc(who):' there'}!`;
-  const top=`<div class="row bar"><span class="who">${FACE('')}Carrie</span></div>`;
-  if(fail)return[top+`<h1 tabindex="-1">${hey}</h1><p>${esc(fail)}</p>`,''];
-  if(!loaded&&!ids.length)return[top+`<h1 tabindex="-1">${hey}</h1><p>Opening your customers...</p>`,''];
-  if(!ids.length)return[top+hello(`<h1 tabindex="-1">${hey} Let's add your first customer.</h1><p>I'm Carrie. I'll guide you through one step at a time.</p>`),'<button class="main" data-a="new">Add a customer</button>'];
-  return[top+hello(`<h1 tabindex="-1">${hey} Which customer do you want to work on?</h1>`),
-   `<div>${ids.map(i=>`<button class="card" data-cust="${esc(i)}"><h2>${esc(docs[i].name)}</h2><span>${esc(headline(docs[i]).replace("You're in","In"))}</span>${road(docs[i])}</button>`).join('')}</div><button data-a="new">Add a customer</button>`]}
+  const ids=Object.keys(docs).sort((a,b)=>String(docs[a].name).localeCompare(String(docs[b].name))),hey=`Hey ${esc(who||'Harpreet')}!`;
+  const top=`<div class="row bar"><span class="who">${FACE('')}Carrie</span></div>`,me="I'm your implementation assistant, here to set up accounts for your customers.";
+  const say=q=>top+hello(`<h1 tabindex="-1">${hey}</h1><p>${me}</p>${q?`<p><b>${q}</b></p>`:''}`);
+  if(fail)return[say(esc(fail)),''];
+  if(!loaded&&!ids.length)return[say('Opening your customers...'),''];
+  if(!ids.length)return[say("Let's add your first customer."),'<div class="row big"><button class="main" data-a="new">Add a new customer</button></div>'];
+  const now_=docs[lastOpen()]?lastOpen():ids[0];
+  return[say('Do you want to continue with your current customer or add a new customer?'),
+   `<div class="row big"><button class="main" data-cust="${esc(now_)}">Continue with ${esc(docs[now_].name)}</button><button data-a="new">Add a new customer</button></div>
+   <p class="dim">${esc(docs[now_].name)}: ${esc(headline(docs[now_]).replace("You're in","in"))}</p>
+   ${ids.length>1?`<button class="plain" data-a="others" aria-expanded="${others}">${others?'Hide other customers':'Choose a different customer'}</button>`:''}
+   ${others?`<div>${ids.filter(i=>i!==now_).map(i=>`<button class="card" data-cust="${esc(i)}"><h2>${esc(docs[i].name)}</h2><span>${esc(headline(docs[i]).replace("You're in","In"))}</span>${road(docs[i])}</button>`).join('')}</div>`:''}`]}
 function customer(c){
   const w=waits(c).length,o=GUIDE[stage],open=stageOpen(c,stage).length,n=now(c);
-  return[bar('All customers','home')+hello(`<h1 tabindex="-1">${esc(c.name)}</h1><p>${esc(headline(c))}</p>`,'small')+road(c),
+  return[bar('All customers','home')+hello(`<h1 tabindex="-1">${esc(c.name)}</h1><p>${esc(headline(c))}</p>`,'small')+drive(),
   `<div class="ask"><h2><label for="stage">Which stage do you want to work on?</label></h2><select id="stage">${GUIDE.map((g,i)=>{const l=stageOpen(c,i).length,t=g[3].length;
      return `<option value="${i}"${i===stage?' selected':''}>${i+1}. ${g[0]}: ${!l?'finished':i<start(c)&&l===t?'done earlier':`${t-l} of ${t} done`}${i===n?' (you are here)':''}</option>`}).join('')}</select>
    <p>${o[2]}</p><div class="row big"><button class="main" data-a="start">${!open?'Look at the steps':open===o[3].length?'Start this stage':'Continue this stage'}</button>${xlm()}</div></div>
@@ -208,7 +228,8 @@ function enter(i,after=-1){ // first step that can be done now, looking forward 
   if(s){pick=s.id;view='step'}else view='end';draw()}
 function answer(s,v,msg){const i=GUIDE[s.n][3].findIndex(x=>x.id===s.id),back=pick;setSteps({[s.id]:v},msg);const u=undoFn;undoFn=()=>{u?.();pick=back;stage=s.n;view='step';help=false;draw()};enter(s.n,i)}
 const act={
- home(){view='home';draw()},customer(){view='customer';help=false;draw()},
+ home(){view='home';others=false;draw()},others(){others=!others;draw()},customer(){view='customer';help=false;draw()},
+ truckback(){goStage(stage-1)},truckfwd(){goStage(stage+1)},
  start(){if(stageOpen(C(),stage).length)enter(stage);else open(GUIDE[stage][3][0].id)},
  nextstage(){stage++;view='customer';draw();act.start()},
  on(){enter(BY[pick].n,GUIDE[BY[pick].n][3].findIndex(x=>x.id===pick))},
@@ -262,7 +283,7 @@ const X=t=>`<button data-a="x">${t}</button>`;
 function dlg(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')xlopen(false)});
 document.addEventListener('click',e=>{if(!e.target.closest('.xl'))xlopen(false);const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.cust){cur=b.dataset.cust;stage=next(C())?.n??now(C());view='customer';draw()}
+  if(b.dataset.cust){cur=b.dataset.cust;remember(cur);stage=next(C())?.n??now(C());view='customer';draw()}
   else if(b.dataset.step)open(b.dataset.step);
   else if(b.dataset.stageopen){stage=+b.dataset.stageopen;act.all()}
   else if(b.dataset.a)act[b.dataset.a](b)});
@@ -270,7 +291,9 @@ function party(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)retur
   for(let i=0;i<n;i++){const e=document.createElement('span');e.className='pop';e.setAttribute('aria-hidden','true');
     e.style.cssText=`background:${['#00573f','#ff7a35','#b8430a','#7fd6b4'][i%4]};--x:${(Math.random()-.5)*90}vw;--y:${(Math.random()-.6)*80}vh;--r:${Math.random()*720}deg`;
     e.addEventListener('animationend',()=>e.remove());document.body.append(e)}}
-document.addEventListener('change',e=>{const k=e.target.dataset.k;
+// while dragging, only the truck and its label move; the rest updates when it is let go
+document.addEventListener('input',e=>{if(e.target.id!=='truck')return;const n=+e.target.value;e.target.style.setProperty('--p',n/(GUIDE.length-1)*100+'%');$('truckat').innerHTML=`Stage ${n+1} of ${GUIDE.length}: <b>${esc(GUIDE[n][0])}</b>`});
+document.addEventListener('change',e=>{if(e.target.id==='truck'){goStage(+e.target.value);return}const k=e.target.dataset.k;
   if(view==='step'&&e.target.type==='checkbox'&&k!=null&&!$('dlg').contains(e.target)){const s=BY[pick],v=st(pick),n=+k,t=e.target.checked?[...v.t,n]:v.t.filter(x=>x!==n);
     if(s.k.every((_,i)=>t.includes(i)))act.done();else{setSteps({[pick]:{t}});$('k'+n)?.focus({preventScroll:true})}return}if(e.target.id==='jump')$('jumplist').innerHTML=stepList(+e.target.value);if(e.target.id==='stage'){stage=+e.target.value;draw();$('stage').focus()}});
 $('dlg').addEventListener('close',()=>ctl?.abort());
@@ -288,7 +311,7 @@ $('dlg').addEventListener('submit',e=>{e.preventDefault();const id=$('dlg').data
   $('dlg').close();
   if(id){save(id,d);toast('Saved.');return}
   if(db&&!loaded){toast("The saved data hasn't loaded yet. Try again in a moment.");return}
-  const n='c'+Date.now().toString(36);d.steps={};docs={...docs,[n]:d};cur=n;stage=d.start;view='customer';draw();
+  const n='c'+Date.now().toString(36);d.steps={};docs={...docs,[n]:d};cur=n;remember(n);stage=d.start;view='customer';draw();
   if(db)chain=chain.then(()=>db.doc('customers/'+n).set(d)).catch(()=>toast('The new customer was not saved. Check your connection and try again.'))});
 
 async function savestep(){
