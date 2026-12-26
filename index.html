@@ -45,6 +45,12 @@ dialog{width:min(600px,94vw);max-height:88vh;overflow:auto;border:0;border-radiu
 dialog form>*+*,dialog>*+*{margin-top:14px}
 .it{display:flex;justify-content:space-between;gap:14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 4px}.it:hover{background:var(--soft)}.it span{color:var(--dim);white-space:nowrap}.it .done{color:var(--link)}.it .waiting{color:var(--hot)}
 .rev{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:400}.rev input{width:22px;height:22px;min-height:22px;flex:none;accent-color:var(--link);margin-top:2px}
+#xl{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:15px;line-height:1.3}
+#xlmenu,#xltoggle{background:var(--card);border:1px solid var(--line);box-shadow:0 6px 24px #0b3b2b2e;border-radius:14px}
+#xlmenu{width:190px;display:none;gap:8px;padding:14px}#xl.open #xlmenu{display:grid}#xlmenu button{min-height:44px;padding:8px 10px}
+#xltoggle{width:68px;height:68px;padding:0;display:grid;place-content:center;justify-items:center;gap:2px;color:var(--green);font-size:14px}
+@media(min-width:1180px){#xlmenu{display:grid}#xltoggle{display:none}}
+body.xl main{padding-bottom:110px}body.xl #toast{bottom:auto;top:76px;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px 8px 18px;display:flex;gap:12px;align-items:center;width:max-content;max-width:92vw;z-index:9}#toast button{background:none;color:inherit;border-color:currentColor}
 @media(prefers-reduced-motion:no-preference){.in{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
 @media(max-width:480px){.big button{width:100%}}
@@ -52,6 +58,7 @@ dialog form>*+*,dialog>*+*{margin-top:14px}
 <header><div class="wrap" id="head"><h1>Carrie</h1><p>Opening your customers...</p></div></header>
 <main class="wrap" id="body"></main>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<aside id="xl" aria-label="Download Excel" hidden><div id="xlmenu"><b>Download Excel</b><button data-a="xlstage" id="xlone"></button><button data-a="xlall">Everything</button></div><button id="xltoggle" data-a="xltoggle" aria-expanded="false" aria-controls="xlmenu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Excel</button></aside>
 <script src="guide.js"></script>
 <script>
 {
@@ -152,6 +159,7 @@ function draw(){
   const [h,b]=view==='home'?home():view==='customer'?customer(c):view==='end'?end(c):step(c,s);
   $('head').innerHTML=h+(local&&view==='home'?'<p>Test mode: customers are saved in this browser only. Reading notes and asking questions work only in Claude.</p>':'')+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
   $('body').innerHTML=b;
+  const box=view!=='home';$('xl').hidden=!box;document.body.classList.toggle('xl',box);if(box)$('xlone').textContent=`This stage: ${GUIDE[stage][0]}`;
   const key=[view,cur,view==='step'?pick+help:view==='end'?stage:''].join();
   if(key!==last){for(const x of ['head','body'])$(x).classList.remove('in');void $('body').offsetWidth;for(const x of ['head','body'])$(x).classList.add('in');if(last){scrollTo(0,0);if(!$('dlg').open)$('head').querySelector('h1')?.focus({preventScroll:true})}last=key}
 }
@@ -168,8 +176,7 @@ function customer(c){
   return[bar('All customers','home')+hello(`<h1 tabindex="-1">${esc(c.name)}</h1><p>${esc(headline(c))}</p>`,'small')+road(c),
   `<div class="ask"><h2><label for="stage">Which stage do you want to work on?</label></h2><select id="stage">${GUIDE.map((g,i)=>{const l=stageOpen(c,i).length,t=g[3].length;
      return `<option value="${i}"${i===stage?' selected':''}>${i+1}. ${g[0]}: ${!l?'finished':i<start(c)&&l===t?'done earlier':`${t-l} of ${t} done`}${i===n?' (you are here)':''}</option>`}).join('')}</select>
-   <p>${o[2]}</p><div class="big"><button class="main" data-a="start">${!open?'Look at the steps':open===o[3].length?'Start this stage':'Continue this stage'}</button></div>
-   <div class="row big"><button data-a="xlstage">Download this stage (Excel)</button><button data-a="xlall">Download everything (Excel)</button></div></div>
+   <p>${o[2]}</p><div class="big"><button class="main" data-a="start">${!open?'Look at the steps':open===o[3].length?'Start this stage':'Continue this stage'}</button></div></div>
    ${parse(c.golive)||n<2?'':'<p>When is go-live? <button class="plain" data-a="edit">Add the date</button> so I can start hypercare on time.</p>'}
    <div class="row links foot">${w?`<button class="plain" data-a="waits">Waiting for a reply (${w})</button>`:''}<button class="plain" data-a="history">What happened so far</button><button class="plain" data-a="paste">Paste notes</button><button class="plain" data-a="report">Write a status update</button><button class="plain" data-a="team">Team and roles</button><button class="plain" data-a="edit">Customer details</button></div>`]}
 function step(c,s){
@@ -192,7 +199,7 @@ function end(c){
   const f=t.find(s=>s.day!=null&&(d===null||d<s.day));
   const [q,p]=w.length?["That's all you can do for now",`${plural(w.length,'step')} in this stage ${w.length===1?'is':'are'} waiting for a reply.`]:f?["Nothing to do today",d===null||!inHyper(c)?'Hypercare steps open once the customer signs off and the go-live date arrives.':`The next step, "${esc(f.t)}", starts on day ${f.day}.`]:[`${GUIDE[stage][0]} is finished!`,nx?`The next stage is ${nx}.`:'You have taken this customer all the way. Great work.'];
   return[bar(esc(c.name),'customer','<button class="plain" data-a="all">Jump to a step</button>')+`<h1 tabindex="-1">${q}</h1><p>${p}</p>${road(c)}`,
-   (w.length?`<div>${w.map(x=>item(x)).join('')}</div>`:'')+`<div class="row big">${nx&&!f&&!w.length?`<button class="main" data-a="nextstage">Go to ${nx}</button>`:''}<button data-a="xlstage">Download this stage (Excel)</button><button data-a="customer">Choose another stage</button><button data-a="home">All customers</button></div>`]}
+   (w.length?`<div>${w.map(x=>item(x)).join('')}</div>`:'')+`<div class="row big">${nx&&!f&&!w.length?`<button class="main" data-a="nextstage">Go to ${nx}</button>`:''}<button data-a="customer">Choose another stage</button><button data-a="home">All customers</button></div>`]}
 const reminder=(s,c)=>fill(`Hi ${s.to==='t'?'team':'{contact}'}, a quick reminder about "${s.t}". Is there anything I can do to help move it forward?`,c)+'\n\nThanks'+(signName(c)?',\n'+signName(c):'');
 const item=(s,num)=>{const v=st(s.id),no=typeof num==='number'||typeof num==='string'?num:s.no;return `<button class="it" data-step="${s.id}"><b>${no?no+(s.no?' ':'. '):''}${esc(s.t)}</b><span class="${v.s}">${{todo:'Open',waiting:'Waiting',done:'Done',na:'N/A'}[v.s]||'Open'}</span></button>`};
 
@@ -246,16 +253,18 @@ const act={
  paste(){dlg(`<h2><label for="tell">What happened?</label></h2><p>Paste call notes, an email or a WhatsApp chat. I'll suggest which steps to update, and you decide.</p><textarea id="tell"></textarea><p id="out" role="status" class="note" hidden></p><div class="row"><button class="main" data-a="read" id="go">Read my notes</button>${X('Cancel')}</div>`)},
  ask(){dlg(`<h2><label for="tell">What would you like to know?</label></h2><p class="dim">About: ${esc(BY[pick].t)}</p><textarea id="tell" style="min-height:90px"></textarea><p id="out" role="status" class="note" hidden></p><div class="row"><button class="main" data-a="send" id="go">Ask</button>${X('Close')}</div>`)},
  x(){$('dlg').close()},
- xlstage(b){excel(stage,b)},xlall(b){excel(null,b)},undo(){undoFn?.();$('toast').hidden=true},
+ xlstage(b){xlopen(false);excel(stage,b)},xlall(b){xlopen(false);excel(null,b)},xltoggle(){xlopen(!$('xl').classList.contains('open'))},undo(){undoFn?.();$('toast').hidden=true},
  del(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete for good? Press again';return}
    const id=$('dlg').dataset.id;$('dlg').close();const{[id]:_,...r}=docs;docs=r;act.home();if(db)chain=chain.then(()=>db.doc('customers/'+id).delete()).catch(()=>toast('It could not be deleted.'))},
  copyrep(b){copy($('rep').value,b)},report,read,send,apply:applyRev};
 const qrow=(k,q,a)=>`<div style="margin-top:14px"><label for="a_${k}">${esc(q)}</label><textarea id="a_${k}" data-k="${k}" style="min-height:70px">${esc(a)}</textarea></div>`;
 const stepList=i=>GUIDE[i][3].map((s,j)=>item(BY[s.id],s.no||j+1)).join('');
 const trow=(m,i)=>`<div data-row data-s="${m.s}" data-k="${m.k}" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:14px;padding-bottom:6px;border-bottom:1px solid var(--line)"><div><label for="tr_${i}">Role</label><input id="tr_${i}" value="${esc(m.r)}"></div><div><label for="tn_${i}">Name</label><input id="tn_${i}" value="${esc(m.n)}"></div><button class="plain" data-a="droprole" style="justify-self:start" aria-label="Remove ${esc(m.r||'this role')}">Remove</button></div>`;
+const xlopen=on=>{$('xl').classList.toggle('open',on);$('xltoggle').setAttribute('aria-expanded',on)};
 const X=t=>`<button data-a="x">${t}</button>`;
 function dlg(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')xlopen(false)});
+document.addEventListener('click',e=>{if(!e.target.closest('#xl'))xlopen(false);const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cust){cur=b.dataset.cust;stage=next(C())?.n??now(C());view='customer';draw()}
   else if(b.dataset.step)open(b.dataset.step);
   else if(b.dataset.stageopen){stage=+b.dataset.stageopen;act.all()}
