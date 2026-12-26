@@ -79,6 +79,8 @@ const qa=(s,c=C())=>{const v=st(s.id,c),base=Q[s.id]||['What did they tell you?'
   return[...base.map((q,i)=>({k:'q'+i,q,a:(v.a||{})['q'+i]||''})),...(v.cq||[]).map((q,i)=>({k:'c'+i,q,a:(v.a||{})['c'+i]||''}))]};
 const answered=(s,c=C())=>qa(s,c).filter(x=>x.a);
 const qaList=(s,c=C())=>answered(s,c).map(x=>`<p class="note"><b>${esc(x.q)}</b><br>${esc(x.a)}</p>`).join('');
+const DEFTEAM=[['r','','Implementation lead'],['r','','Integration engineer'],['r','','Support owner'],['r','','Sales'],['c','lead','Main contact'],['c','ops','Operations lead'],['c','billing','Billing person'],['c','','Payroll lead'],['c','','Safety lead']];
+const team=(c=C())=>{const p=c.people||{};return(c.team||DEFTEAM.map(([s,k,r])=>({s,k,r,n:''}))).map(m=>m.k?{...m,n:p[m.k]||''}:m)};
 const signName=c=>who||(c.people||{}).me||'';
 const message=(s,c=C())=>st(s.id,c).msg||fill(s.m,c)+'\n\nThanks'+(signName(c)?',\n'+signName(c):'');
 
@@ -145,7 +147,7 @@ function customer(c){
      return `<option value="${i}"${i===stage?' selected':''}>${i+1}. ${g[0]}: ${!l?'finished':i<start(c)&&l===t?'done earlier':`${t-l} of ${t} done`}${i===n?' (you are here)':''}</option>`}).join('')}</select>
    <p>${o[2]}</p><div class="big"><button class="main" data-a="start">${!open?'Look at the steps':open===o[3].length?'Start this stage':'Continue this stage'}</button></div></div>
    ${parse(c.golive)||n<2?'':'<p>When is go-live? <button class="plain" data-a="edit">Add the date</button> so I can start hypercare on time.</p>'}
-   <div class="row links foot">${w?`<button class="plain" data-a="waits">Waiting for a reply (${w})</button>`:''}<button class="plain" data-a="history">What happened so far</button><button class="plain" data-a="paste">Paste notes</button><button class="plain" data-a="report">Write a status update</button><button class="plain" data-a="edit">Customer details</button></div>`]}
+   <div class="row links foot">${w?`<button class="plain" data-a="waits">Waiting for a reply (${w})</button>`:''}<button class="plain" data-a="history">What happened so far</button><button class="plain" data-a="paste">Paste notes</button><button class="plain" data-a="report">Write a status update</button><button class="plain" data-a="team">Team and roles</button><button class="plain" data-a="edit">Customer details</button></div>`]}
 function step(c,s){
   const v=st(s.id,c),L=GUIDE[s.n][3],i=L.findIndex(x=>x.id===s.id),m=s.m?message(s,c):'';
   const head=bar(esc(c.name),'customer','<button class="plain" data-a="all">Jump to a step</button>')+`<p style="margin:0 0 8px">${GUIDE[s.n][0]}, step ${i+1} of ${L.length}</p><h1 tabindex="-1">${esc(s.t)}</h1><div id="segs" aria-hidden="true">${L.map((x,j)=>`<i class="${j===i?'on':closed(st(x.id,c).s)?'ok':''}"></i>`).join('')}</div>`;
@@ -159,8 +161,8 @@ function step(c,s){
      (m?B('copy','Copy message','main')+B('editmsg','Edit message')+B('sent','I sent it'):'')+B('done',"It's done"));
   else ask=box('Is this done?',when,B('done',"Yes, it's done",'main')+B('help','Not yet, help me')+B('na',"Doesn't apply",'plain'));
   return[head,`<p style="font-size:19px">${esc(s.x)}</p>${v.n?`<div><h3>Your notes</h3><p class="note">${esc(v.n)}</p></div>`:''}${ask}
-   <div>${answered(s,c).length?'<h3>Their answers</h3>'+qaList(s,c):''}<button data-a="answers" style="margin-top:12px">${answered(s,c).length?'Edit answers':'Write their answers'} (${answered(s,c).length} of ${qa(s,c).length})</button></div>
-   <div class="row apart foot">${i||s.n?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
+   <div>${answered(s,c).length?'<h3>Their answers</h3>'+qaList(s,c):''}<button data-a="answers" style="margin-top:12px">${answered(s,c).length?'Edit answers':'Write their answers'} (${answered(s,c).length} of ${qa(s,c).length})</button>${['s1_2','s2_1'].includes(s.id)?' <button data-a="team">Team and roles</button>':''}</div>
+   <div class="row apart foot">${i||s.n?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}${B('team','Team','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
 function end(c){
   const L=GUIDE[stage][3],w=L.filter(s=>st(s.id,c).s==='waiting'),t=L.filter(s=>st(s.id,c).s==='todo'),d=hyDay(c),nx=stage<11?GUIDE[stage+1][0]:'';
   const f=t.find(s=>s.day!=null&&(d===null||d<s.day));
@@ -202,6 +204,11 @@ const act={
  saveanswers(){const v=st(pick),a={...v.a},cq=[...(v.cq||[])];$('qs').querySelectorAll('textarea[data-k]').forEach(t=>a[t.dataset.k]=t.value.trim());
    $('qs').querySelectorAll('[data-own]').forEach(d=>{const q=d.querySelector('input').value.trim(),t=d.querySelector('textarea').value.trim();if(q||t){a['c'+cq.length]=t;cq.push(q||'Question')}});
    $('dlg').close();save(cur,{steps:{[pick]:{...v,a,cq}}});toast('Answers saved.')},
+ team(){const t=team();dlg(`<h2>Team and roles</h2><p class="dim">For ${esc(C().name)}. Change a role or a name, add new ones, or remove what you don't need.</p><div id="team">${[['r','RoaDo team'],['c','Customer team']].map(([side,h])=>`<h3 style="margin-top:18px">${h}</h3><div id="side_${side}">${t.map((m,i)=>m.s===side?trow(m,i):'').join('')}</div><button class="plain" data-a="addrole" data-side="${side}">Add a role</button>`).join('')}</div><div class="row"><button class="main" data-a="saveteam">Save team</button>${X('Cancel')}</div>`)},
+ addrole(b){const i=Date.now().toString(36);$('side_'+b.dataset.side).insertAdjacentHTML('beforeend',trow({s:b.dataset.side,k:'',r:'',n:''},i));$('tr_'+i).focus()},
+ droprole(b){b.closest('[data-row]').remove()},
+ saveteam(){const list=[...$('team').querySelectorAll('[data-row]')].map(d=>({s:d.dataset.s,k:d.dataset.k,r:d.querySelectorAll('input')[0].value.trim(),n:d.querySelectorAll('input')[1].value.trim()})).filter(m=>m.r||m.n);
+   const people={lead:'',ops:'',billing:''};list.forEach(m=>{if(m.k)people[m.k]=m.n});$('dlg').close();save(cur,{team:list,people});toast('Team saved.')},
  editmsg(){dlg(`<h2><label for="msgbox">Edit message</label></h2><p class="dim">This changes it for ${esc(C().name)} only.</p><textarea id="msgbox" style="min-height:260px">${esc(message(BY[pick]))}</textarea><div class="row"><button class="main" data-a="savemsg">Save message</button>${X('Cancel')}${st(pick).msg?'<button class="plain" data-a="resetmsg">Use the original</button>':''}</div>`)},
  savemsg(){const t=$('msgbox').value.trim();$('dlg').close();save(cur,{steps:{[pick]:{...st(pick),msg:t}}});toast('Message saved.')},
  resetmsg(){$('dlg').close();save(cur,{steps:{[pick]:{...st(pick),msg:''}}});toast('Original message is back.')},
@@ -214,6 +221,7 @@ const act={
  copyrep(b){copy($('rep').value,b)},report,read,send,apply:applyRev};
 const qrow=(k,q,a)=>`<div style="margin-top:14px"><label for="a_${k}">${esc(q)}</label><textarea id="a_${k}" data-k="${k}" style="min-height:70px">${esc(a)}</textarea></div>`;
 const stepList=i=>GUIDE[i][3].map((s,j)=>item(BY[s.id],s.no||j+1)).join('');
+const trow=(m,i)=>`<div data-row data-s="${m.s}" data-k="${m.k}" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:14px;padding-bottom:6px;border-bottom:1px solid var(--line)"><div><label for="tr_${i}">Role</label><input id="tr_${i}" value="${esc(m.r)}"></div><div><label for="tn_${i}">Name</label><input id="tn_${i}" value="${esc(m.n)}"></div><button class="plain" data-a="droprole" style="justify-self:start" aria-label="Remove ${esc(m.r||'this role')}">Remove</button></div>`;
 const X=t=>`<button data-a="x">${t}</button>`;
 function dlg(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -294,10 +302,10 @@ function browserDb(){const K='carrie-customers';let all={},next=null;
 
 // start
 const H=window.claude?.hot;
-H?.snapshot?.(()=>{if($('dlg').open&&($('qs')||$('msgbox')))return{cur,view,stage,pick,help,form:[$('qs')?'answers':'editmsg',[...$('dlg').querySelectorAll('[data-own]')].length,[...$('dlg').querySelectorAll('input,textarea')].map(e=>[e.id,e.value])]};
+H?.snapshot?.(()=>{if($('dlg').open&&($('qs')||$('msgbox')||$('team')))return{cur,view,stage,pick,help,team:$('team')?.innerHTML&&[...$('team').querySelectorAll('[data-row]')].map(d=>[d.dataset.s,d.dataset.k,...[...d.querySelectorAll('input')].map(e=>e.value)]),form:[$('qs')?'answers':$('team')?'team':'editmsg',[...$('dlg').querySelectorAll('[data-own]')].length,[...$('dlg').querySelectorAll('input,textarea')].map(e=>[e.id,e.value])]};
   const t=['tell','notebox'].find(i=>$(i)&&$('dlg').open);return{cur,view,stage,pick,help,box:t?[t==='notebox'?'note':$('go').dataset.a==='read'?'paste':'ask',t,$(t).value]:null}});
 function boot(d){d=d||{};if(d.view&&d.cur!=null){cur=d.cur;stage=d.stage|0;pick=d.pick??null;help=!!d.help}
-  const back=()=>{if(!d.view||!docs[cur])return;view=d.view;const x=d.box,f=d.form;d={};draw();if(f&&BY[pick]){act[f[0]]();for(let i=0;i<f[1];i++)act.addq();f[2].forEach(([i,v])=>{if($(i))$(i).value=v})}if(x&&(x[0]==='paste'||BY[pick])){act[x[0]]();$(x[1]).value=x[2]}};
+  const back=()=>{if(!d.view||!docs[cur])return;view=d.view;const x=d.box,f=d.form,tm=d.team;d={};draw();if(tm){act.team();['r','c'].forEach(a=>$('side_'+a).innerHTML=tm.filter(m=>m[0]===a).map((m,i)=>trow({s:m[0],k:m[1],r:m[2],n:m[3]},a+i)).join(''));return}if(f&&BY[pick]){act[f[0]]();for(let i=0;i<f[1];i++)act.addq();f[2].forEach(([i,v])=>{if($(i))$(i).value=v})}if(x&&(x[0]==='paste'||BY[pick])){act[x[0]]();$(x[1]).value=x[2]}};
   (async()=>{
     local=!window.claude?.use;
     draw();
