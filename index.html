@@ -148,7 +148,7 @@ function customer(c){
    <div class="row links foot">${w?`<button class="plain" data-a="waits">Waiting for a reply (${w})</button>`:''}<button class="plain" data-a="history">What happened so far</button><button class="plain" data-a="paste">Paste notes</button><button class="plain" data-a="report">Write a status update</button><button class="plain" data-a="edit">Customer details</button></div>`]}
 function step(c,s){
   const v=st(s.id,c),L=GUIDE[s.n][3],i=L.findIndex(x=>x.id===s.id),m=s.m?message(s,c):'';
-  const head=bar(esc(c.name),'customer','<button class="plain" data-a="all">All steps</button>')+`<p style="margin:0 0 8px">${GUIDE[s.n][0]}, step ${i+1} of ${L.length}</p><h1 tabindex="-1">${esc(s.t)}</h1><div id="segs" aria-hidden="true">${L.map((x,j)=>`<i class="${j===i?'on':closed(st(x.id,c).s)?'ok':''}"></i>`).join('')}</div>`;
+  const head=bar(esc(c.name),'customer','<button class="plain" data-a="all">Jump to a step</button>')+`<p style="margin:0 0 8px">${GUIDE[s.n][0]}, step ${i+1} of ${L.length}</p><h1 tabindex="-1">${esc(s.t)}</h1><div id="segs" aria-hidden="true">${L.map((x,j)=>`<i class="${j===i?'on':closed(st(x.id,c).s)?'ok':''}"></i>`).join('')}</div>`;
   const when=`<div><p>It counts as done when:</p><ul>${s.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
   const box=(q,inner,btns)=>`<div class="ask"><h2>${q}</h2>${inner}<div class="row big">${btns}</div></div>`;
   const B=(a,t,k='')=>`<button class="${k}" data-a="${a}">${t}</button>`;
@@ -160,15 +160,15 @@ function step(c,s){
   else ask=box('Is this done?',when,B('done',"Yes, it's done",'main')+B('help','Not yet, help me')+B('na',"Doesn't apply",'plain'));
   return[head,`<p style="font-size:19px">${esc(s.x)}</p>${v.n?`<div><h3>Your notes</h3><p class="note">${esc(v.n)}</p></div>`:''}${ask}
    <div>${answered(s,c).length?'<h3>Their answers</h3>'+qaList(s,c):''}<button data-a="answers" style="margin-top:12px">${answered(s,c).length?'Edit answers':'Write their answers'} (${answered(s,c).length} of ${qa(s,c).length})</button></div>
-   <div class="row apart foot">${i?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
+   <div class="row apart foot">${i||s.n?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
 function end(c){
   const L=GUIDE[stage][3],w=L.filter(s=>st(s.id,c).s==='waiting'),t=L.filter(s=>st(s.id,c).s==='todo'),d=hyDay(c),nx=stage<11?GUIDE[stage+1][0]:'';
   const f=t.find(s=>s.day!=null&&(d===null||d<s.day));
   const [q,p]=w.length?["That's all you can do for now",`${plural(w.length,'step')} in this stage ${w.length===1?'is':'are'} waiting for a reply.`]:f?["Nothing to do today",d===null||!inHyper(c)?'Hypercare steps open once the customer signs off and the go-live date arrives.':`The next step, "${esc(f.t)}", starts on day ${f.day}.`]:[`${GUIDE[stage][0]} is finished!`,nx?`The next stage is ${nx}.`:'You have taken this customer all the way. Great work.'];
-  return[bar(esc(c.name),'customer','<button class="plain" data-a="all">All steps</button>')+`<h1 tabindex="-1">${q}</h1><p>${p}</p>${road(c)}`,
-   (w.length?`<div>${w.map(item).join('')}</div>`:'')+`<div class="row big">${nx&&!f&&!w.length?`<button class="main" data-a="nextstage">Go to ${nx}</button>`:''}<button data-a="customer">Choose another stage</button><button data-a="home">All customers</button></div>`]}
+  return[bar(esc(c.name),'customer','<button class="plain" data-a="all">Jump to a step</button>')+`<h1 tabindex="-1">${q}</h1><p>${p}</p>${road(c)}`,
+   (w.length?`<div>${w.map(x=>item(x)).join('')}</div>`:'')+`<div class="row big">${nx&&!f&&!w.length?`<button class="main" data-a="nextstage">Go to ${nx}</button>`:''}<button data-a="customer">Choose another stage</button><button data-a="home">All customers</button></div>`]}
 const reminder=(s,c)=>fill(`Hi ${s.to==='t'?'team':'{contact}'}, a quick reminder about "${s.t}". Is there anything I can do to help move it forward?`,c)+'\n\nThanks'+(signName(c)?',\n'+signName(c):'');
-const item=s=>{const v=st(s.id);return `<button class="it" data-step="${s.id}"><b>${s.no?s.no+' ':''}${esc(s.t)}</b><span class="${v.s}">${{todo:'Open',waiting:'Waiting',done:'Done',na:'N/A'}[v.s]||'Open'}</span></button>`};
+const item=(s,num)=>{const v=st(s.id),no=typeof num==='number'||typeof num==='string'?num:s.no;return `<button class="it" data-step="${s.id}"><b>${no?no+(s.no?' ':'. '):''}${esc(s.t)}</b><span class="${v.s}">${{todo:'Open',waiting:'Waiting',done:'Done',na:'N/A'}[v.s]||'Open'}</span></button>`};
 
 // moving around
 function open(id){pick=id;stage=BY[id].n;view='step';help=false;if($('dlg').open)$('dlg').close();draw()}
@@ -183,7 +183,7 @@ const act={
  nextstage(){stage++;view='customer';draw();act.start()},
  on(){enter(BY[pick].n,GUIDE[BY[pick].n][3].findIndex(x=>x.id===pick))},
  help(){help=true;draw()},
- prev(){const L=GUIDE[BY[pick].n][3],i=L.findIndex(x=>x.id===pick);if(help){help=false;draw()}else open(L[i-1].id)},
+ prev(){const L=GUIDE[BY[pick].n][3],i=L.findIndex(x=>x.id===pick);if(help){help=false;draw()}else open(i?L[i-1].id:GUIDE[BY[pick].n-1][3].at(-1).id)},
  fwd(){const L=GUIDE[BY[pick].n][3];open(L[L.findIndex(x=>x.id===pick)+1].id)},
  copy(b){copy(message(BY[pick]),b)},chase(b){copy(reminder(BY[pick],C()),b)},
  sent(){answer(BY[pick],{s:'waiting'},"Great, I'll remember you're waiting for a reply.")},
@@ -192,10 +192,10 @@ const act={
  na(){answer(BY[pick],{s:'na'},"Okay, I'll leave that one out.")},
  todo(){const v=st(pick);help=false;setSteps({[pick]:{s:'todo',t:v.s==='done'?[]:v.t}})},
  new(){form('')},edit(){form(cur)},
- all(){dlg(`<h2>${GUIDE[stage][1]}</h2><div>${GUIDE[stage][3].map(s=>item(BY[s.id])).join('')}</div>${X('Close')}`)},
+ all(){dlg(`<h2><label for="jump">Jump to a step</label></h2><select id="jump">${GUIDE.map((g,i)=>`<option value="${i}"${i===stage?' selected':''}>${i+1}. ${g[1]}</option>`).join('')}</select><div id="jumplist">${stepList(stage)}</div>${X('Close')}`)},
  history(){const c=C();dlg(`<h2>What happened with ${esc(c.name)}</h2><p>To fill in the past, paste old notes, emails or chats, or open a step and add a note.</p><div class="row"><button class="main" data-a="paste">Add from notes</button>${X('Close')}</div>${GUIDE.map((g,i)=>{const L=g[3].map(s=>BY[s.id]).filter(s=>{const v=st(s.id,c);return v.s!=='todo'||v.n||answered(s,c).length});
    return `<h3 style="margin-top:22px">${i+1}. ${g[0]}</h3>`+(L.length?L.map(s=>{const v=st(s.id,c);return item(s)+qaList(s,c)+(v.n||v.d?`<p class="note dim" style="padding:4px 4px 10px">${esc([nice(v.d),v.n].filter(Boolean).join('. '))}</p>`:'')}).join(''):`<p class="dim">Nothing recorded yet. <button class="plain" data-stageopen="${i}">See its steps</button></p>`)}).join('')}`)},
- waits(){dlg(`<h2>Waiting for a reply</h2><div>${waits(C()).map(item).join('')}</div>${X('Close')}`)},
+ waits(){dlg(`<h2>Waiting for a reply</h2><div>${waits(C()).map(x=>item(x)).join('')}</div>${X('Close')}`)},
  note(){dlg(`<h2><label for="notebox">Note for this step</label></h2><textarea id="notebox">${esc(st(pick).n)}</textarea><div class="row"><button class="main" data-a="savenote">Save note</button>${X('Cancel')}</div>`)},
  answers(){const s=BY[pick];dlg(`<h2>Their answers</h2><p class="dim">${esc(s.t)}. Fill in what you know. You can come back any time.</p><div id="qs">${qa(s).map(x=>qrow(x.k,x.q,x.a)).join('')}</div><button class="plain" data-a="addq">Add your own question</button><div class="row"><button class="main" data-a="saveanswers">Save answers</button>${X('Cancel')}</div>`)},
  addq(){const n=$('qs').querySelectorAll('[data-own]').length;$('qs').insertAdjacentHTML('beforeend',`<div data-own style="margin-top:14px"><label for="cq${n}">Your question</label><input id="cq${n}"><label for="a_c${n}" style="margin-top:8px">Answer</label><textarea id="a_c${n}" style="min-height:70px"></textarea></div>`);$('cq'+n).focus()},
@@ -213,6 +213,7 @@ const act={
    const id=$('dlg').dataset.id;$('dlg').close();const{[id]:_,...r}=docs;docs=r;act.home();if(db)chain=chain.then(()=>db.doc('customers/'+id).delete()).catch(()=>toast('It could not be deleted.'))},
  copyrep(b){copy($('rep').value,b)},report,read,send,apply:applyRev};
 const qrow=(k,q,a)=>`<div style="margin-top:14px"><label for="a_${k}">${esc(q)}</label><textarea id="a_${k}" data-k="${k}" style="min-height:70px">${esc(a)}</textarea></div>`;
+const stepList=i=>GUIDE[i][3].map((s,j)=>item(BY[s.id],s.no||j+1)).join('');
 const X=t=>`<button data-a="x">${t}</button>`;
 function dlg(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -220,7 +221,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.step)open(b.dataset.step);
   else if(b.dataset.stageopen){stage=+b.dataset.stageopen;act.all()}
   else if(b.dataset.a)act[b.dataset.a](b)});
-document.addEventListener('change',e=>{if(e.target.id==='stage'){stage=+e.target.value;draw();$('stage').focus()}});
+document.addEventListener('change',e=>{if(e.target.id==='jump')$('jumplist').innerHTML=stepList(+e.target.value);if(e.target.id==='stage'){stage=+e.target.value;draw();$('stage').focus()}});
 $('dlg').addEventListener('close',()=>ctl?.abort());
 
 // customer details
