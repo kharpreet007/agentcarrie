@@ -119,3 +119,97 @@ S("s11_4", "Collect feedback and lessons", "You", "What the customer thinks, and
 S("s11_5", "Ask for a reference and close", "Sales and you", "A happy customer can help win the next one.", "Only ask if they are truly happy. Then archive the folder.", ["c", "Hi {contact}, if you're happy with how things went, would you be open to a short case study or a call with a future customer?"], ["Reference asked for, if appropriate", "Project closed and folder archived"]),
 ]],
 ];
+
+// What you need to find out at each step. Answers are saved against the position in the list, so only add to the end.
+const Q = Object.fromEntries(`
+s0_1|How many trucks, trailers and drivers do you have?|Do you run domestic loads, cross-border loads, or both?|How many companies do you operate under?|Which system do you use today?|What frustrates you most about it?
+s0_2|Driver hours (ELD) provider|Truck GPS provider|Trailer tracker provider|Accounting software|Fuel card provider|Customs eManifest tool|Mileage tool|Load boards used
+s0_3|How does an order arrive?|How is it dispatched?|How is proof of delivery collected?|How is the invoice made?|How is driver pay calculated?|Where do they type the same thing twice?
+s0_4|Which load types should the demo show?|What "can it also do...?" questions did they ask?
+s0_5|Requirements they asked for|What needs a custom build or isn't possible?|What did Sales promise?
+s0_6|Which tools can connect, and at what cost?|Who pays for the connections?|Is the timeline realistic?
+s0_7|Signed date|Agreed scope and timeline|Setup fee
+s1_1|What was promised that isn't in the contract?|What worries Sales about this customer?|Go-live expectation
+s1_2|Integration engineer|Support owner|Folder link
+s1_3|Invoice amount and date sent
+s2_1|Who makes decisions?|Day-to-day contact|Dispatch lead|Billing lead|Payroll lead|Safety lead|Weekly call day and time
+s2_2|Which go-live date suits you?|Are there busy weeks to avoid?
+s2_3|First contact, phone and reply time|Second contact, phone and reply time|Support line and hours
+s2_4|Date templates were sent|Vendor contacts for each system
+s2_5|Who will use RoaDo, and their job titles?|Who may edit completed orders, see driver documents and change invoices?
+s2_6|What changes did they ask for?|Who approved the dossier, and when?
+s3_1|Legal names and addresses|GST/HST, NSC/CVOR, US DOT/MC, IFTA and SCAC numbers|Which company bills which customer?
+s3_2|Yard addresses|How large is each yard?
+s3_3|Driver count on payroll|Driver count in RoaDo|What is missing?
+s3_4|Number of trucks|Which are owner-operator units?
+s3_5|Number of trailers|Did someone check the yard?
+s3_6|Number of customers|Which customers need appointments?
+s3_7|Customs brokers|Fuel suppliers|Outside carriers and insurance expiry|Repair shops and lumper services
+s3_8|Which records did they check?|What needed fixing?
+s4_1|GPS provider and contact|Which device is in which truck?
+s4_2|ELD provider and contact|ELD login names for drivers
+s4_3|Trailers with trackers and device numbers|Trailers without trackers
+s4_4|Which inbox do orders arrive in?|Sample order emails received
+s4_5|Who manages the BorderConnect account?|Test manifest results
+s4_6|Correct company file|Who has admin access?|Income, expense and tax codes
+s4_7|PC*Miler version and routing type|Ten loads and their miles
+s4_8|Fuel card provider|Who can approve sharing the data?
+s4_9|Which load boards or broker portals?|Who manages the account?
+s4_10|What is still open?
+s5_1|Last invoice number used|Continue the numbers or use a new prefix?
+s5_2|Customer rates and contracts|Fuel surcharge table and index|Extra charges|Free waiting time per customer
+s5_3|Driver pay rules|Deduction types|Pay period start day
+s5_4|What happened when you tested a block?
+s5_5|Miles or kilometres, litres or gallons?|How should GST/HST apply?
+s5_6|Which documents must a driver upload?|Which alerts would dispatchers find useful?
+s5_7|Which three or four numbers do you check?
+s5_8|Who has logged in?|Anything missing or visible that shouldn't be?
+s5_9|Changes wanted to invoice, BOL, rate confirmation or settlement|Bank details confirmed by
+s5_10|Who approved, and when?|What still needs changing?
+s6_1|Date the template was sent|Columns they found unclear
+s6_2|What has arrived?|What is still missing?
+s6_3|Rows received, loaded and rejected
+s6_4|Which records did they check?|Did they match?
+s6_5|Unpaid customer invoices total|Unpaid carrier bills|Driver advances, escrow and deductions|IFTA miles and fuel this quarter
+s7_1|Training dates|Who attended?
+s7_2|Who is the super-user?
+s7_3|Which driver will do the test trip?|Who hasn't installed the app?
+s7_4|Questions asked in training
+s8_1|Who has each test sheet?
+s8_2|Which load was tested?|What failed?
+s8_3|Which lane was tested?|What failed?
+s8_4|Differences found and why
+s8_5|Must fix before go-live|Can wait
+s8_6|Who approved, and when?|Open items and workarounds
+s9_1|Confirmed go-live date|Who is available that day?
+s9_2|Date the template was sent|Columns they found unclear
+s9_3|What has arrived?|What is still missing?
+s9_4|Rows received, loaded and rejected
+s9_5|Which records did they check?|Did they match?
+s9_6|Which numbers do they check daily?|Anything missing?
+s9_7|Freeze date and time|What changed since the last export?
+s9_8|Support email address
+s9_9|Who is in the group?|Who replies, and when?
+s9_10|Support number and hours
+s9_11|Level 1 name, phone and reply time|Level 2 name, phone and reply time|Level 3 name, phone and reply time|Who on their side gets this list?
+s9_12|Is the invoice format final?|Date the notice was sent to their customers
+s9_13|Loads still moving on go-live day|Who closes each one?
+s9_14|Open items and who owns them
+s9_15|Who approved, and when?
+s9_16|Date and channel the message was sent
+s9_17|Any loads created in the old system?
+s9_18|When does the old subscription end?
+s10_1|Call time and who joins|What got stuck?|What felt slow?|What did you do outside RoaDo?
+s10_2|Issues found
+s10_3|Pay date|Differences found
+s10_4|Open issues
+s10_5|Invoices that failed to sync
+s10_6|Who isn't using it, and why?
+s10_7|Invoices causing a difference
+s10_8|What does the team still find difficult?
+s11_1|What is still open?
+s11_2|New support contact|Open items
+s11_3|First monthly invoice date
+s11_4|What went well?|What was hardest?|What do you still wish RoaDo could do?
+s11_5|Their answer
+`.trim().split('\n').map(l => l.split('|')).map(([id, ...q]) => [id, q]));

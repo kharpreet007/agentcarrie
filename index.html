@@ -74,8 +74,13 @@ function next(c){const i=now(c),d=hyDay(c),ok=s=>st(s.id,c).s==='todo';
   return GUIDE[i][3].find(s=>ok(s)&&(s.day==null||(d!==null&&d>=s.day)))||null}
 function fill(t,c=C()){const p=c.people||{},f=s=>(s||'').trim();
   return t.replace(/\{(\w+)\}/g,(_,k)=>({contact:f(p.lead)||'there',ops:f(p.ops)||f(p.lead)||'there',billing:f(p.billing)||f(p.lead)||'there',company:f(c.name)||'the customer',me:signName(c),golive:nice(c.golive)||'our agreed go-live date'})[k]??'')}
+// questions for a step (the guide's, then your own) with the saved answers
+const qa=(s,c=C())=>{const v=st(s.id,c),base=Q[s.id]||['What did they tell you?'];
+  return[...base.map((q,i)=>({k:'q'+i,q,a:(v.a||{})['q'+i]||''})),...(v.cq||[]).map((q,i)=>({k:'c'+i,q,a:(v.a||{})['c'+i]||''}))]};
+const answered=(s,c=C())=>qa(s,c).filter(x=>x.a);
+const qaList=(s,c=C())=>answered(s,c).map(x=>`<p class="note"><b>${esc(x.q)}</b><br>${esc(x.a)}</p>`).join('');
 const signName=c=>who||(c.people||{}).me||'';
-const message=(s,c=C())=>fill(s.m,c)+'\n\nThanks'+(signName(c)?',\n'+signName(c):'');
+const message=(s,c=C())=>st(s.id,c).msg||fill(s.m,c)+'\n\nThanks'+(signName(c)?',\n'+signName(c):'');
 
 // saving: one write at a time, shown straight away
 let chain=Promise.resolve();
@@ -151,9 +156,10 @@ function step(c,s){
   if(closed(v.s))ask=box(v.s==='done'?'This one is done'+(v.d?', since '+nice(v.d):'')+'.':"This one doesn't apply here.",'',B('on','Next open step','main')+B('todo','Open it again'));
   else if(v.s==='waiting')ask=box('Did they reply?',`<p>You've been waiting since ${nice(v.d)||'you sent the message'}.</p>${help?`<p class="msg">${esc(reminder(s,c))}</p>`:when}`,help?B('chase','Copy reminder','main')+B('done',"They replied, it's done"):B('done',"Yes, it's done",'main')+B('help','Not yet, write a reminder')+B('todo',"I'm not waiting",'plain'));
   else if(help)ask=box('Here is what to do',`<p>${esc(s.y)}</p><p class="dim">Who does it: ${esc(s.w)}</p>`+(m?`<h3>${s.to==='t'?'Send this to your RoaDo team':'Send this to the customer'}</h3><p class="msg">${esc(m)}</p>`:''),
-     (m?B('copy','Copy message','main')+B('sent','I sent it'):'')+B('done',"It's done"));
+     (m?B('copy','Copy message','main')+B('editmsg','Edit message')+B('sent','I sent it'):'')+B('done',"It's done"));
   else ask=box('Is this done?',when,B('done',"Yes, it's done",'main')+B('help','Not yet, help me')+B('na',"Doesn't apply",'plain'));
   return[head,`<p style="font-size:19px">${esc(s.x)}</p>${v.n?`<div><h3>Your notes</h3><p class="note">${esc(v.n)}</p></div>`:''}${ask}
+   <div>${answered(s,c).length?'<h3>Their answers</h3>'+qaList(s,c):''}<button data-a="answers" style="margin-top:12px">${answered(s,c).length?'Edit answers':'Write their answers'} (${answered(s,c).length} of ${qa(s,c).length})</button></div>
    <div class="row apart foot">${i?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
 function end(c){
   const L=GUIDE[stage][3],w=L.filter(s=>st(s.id,c).s==='waiting'),t=L.filter(s=>st(s.id,c).s==='todo'),d=hyDay(c),nx=stage<11?GUIDE[stage+1][0]:'';
@@ -187,10 +193,18 @@ const act={
  todo(){const v=st(pick);help=false;setSteps({[pick]:{s:'todo',t:v.s==='done'?[]:v.t}})},
  new(){form('')},edit(){form(cur)},
  all(){dlg(`<h2>${GUIDE[stage][1]}</h2><div>${GUIDE[stage][3].map(s=>item(BY[s.id])).join('')}</div>${X('Close')}`)},
- history(){const c=C();dlg(`<h2>What happened with ${esc(c.name)}</h2><p>To fill in the past, paste old notes, emails or chats, or open a step and add a note.</p><div class="row"><button class="main" data-a="paste">Add from notes</button>${X('Close')}</div>${GUIDE.map((g,i)=>{const L=g[3].map(s=>BY[s.id]).filter(s=>{const v=st(s.id,c);return v.s!=='todo'||v.n});
-   return `<h3 style="margin-top:22px">${i+1}. ${g[0]}</h3>`+(L.length?L.map(s=>{const v=st(s.id,c);return item(s)+(v.n||v.d?`<p class="note dim" style="padding:4px 4px 10px">${esc([nice(v.d),v.n].filter(Boolean).join('. '))}</p>`:'')}).join(''):`<p class="dim">Nothing recorded yet. <button class="plain" data-stageopen="${i}">See its steps</button></p>`)}).join('')}`)},
+ history(){const c=C();dlg(`<h2>What happened with ${esc(c.name)}</h2><p>To fill in the past, paste old notes, emails or chats, or open a step and add a note.</p><div class="row"><button class="main" data-a="paste">Add from notes</button>${X('Close')}</div>${GUIDE.map((g,i)=>{const L=g[3].map(s=>BY[s.id]).filter(s=>{const v=st(s.id,c);return v.s!=='todo'||v.n||answered(s,c).length});
+   return `<h3 style="margin-top:22px">${i+1}. ${g[0]}</h3>`+(L.length?L.map(s=>{const v=st(s.id,c);return item(s)+qaList(s,c)+(v.n||v.d?`<p class="note dim" style="padding:4px 4px 10px">${esc([nice(v.d),v.n].filter(Boolean).join('. '))}</p>`:'')}).join(''):`<p class="dim">Nothing recorded yet. <button class="plain" data-stageopen="${i}">See its steps</button></p>`)}).join('')}`)},
  waits(){dlg(`<h2>Waiting for a reply</h2><div>${waits(C()).map(item).join('')}</div>${X('Close')}`)},
  note(){dlg(`<h2><label for="notebox">Note for this step</label></h2><textarea id="notebox">${esc(st(pick).n)}</textarea><div class="row"><button class="main" data-a="savenote">Save note</button>${X('Cancel')}</div>`)},
+ answers(){const s=BY[pick];dlg(`<h2>Their answers</h2><p class="dim">${esc(s.t)}. Fill in what you know. You can come back any time.</p><div id="qs">${qa(s).map(x=>qrow(x.k,x.q,x.a)).join('')}</div><button class="plain" data-a="addq">Add your own question</button><div class="row"><button class="main" data-a="saveanswers">Save answers</button>${X('Cancel')}</div>`)},
+ addq(){const n=$('qs').querySelectorAll('[data-own]').length;$('qs').insertAdjacentHTML('beforeend',`<div data-own style="margin-top:14px"><label for="cq${n}">Your question</label><input id="cq${n}"><label for="a_c${n}" style="margin-top:8px">Answer</label><textarea id="a_c${n}" style="min-height:70px"></textarea></div>`);$('cq'+n).focus()},
+ saveanswers(){const v=st(pick),a={...v.a},cq=[...(v.cq||[])];$('qs').querySelectorAll('textarea[data-k]').forEach(t=>a[t.dataset.k]=t.value.trim());
+   $('qs').querySelectorAll('[data-own]').forEach(d=>{const q=d.querySelector('input').value.trim(),t=d.querySelector('textarea').value.trim();if(q||t){a['c'+cq.length]=t;cq.push(q||'Question')}});
+   $('dlg').close();save(cur,{steps:{[pick]:{...v,a,cq}}});toast('Answers saved.')},
+ editmsg(){dlg(`<h2><label for="msgbox">Edit message</label></h2><p class="dim">This changes it for ${esc(C().name)} only.</p><textarea id="msgbox" style="min-height:260px">${esc(message(BY[pick]))}</textarea><div class="row"><button class="main" data-a="savemsg">Save message</button>${X('Cancel')}${st(pick).msg?'<button class="plain" data-a="resetmsg">Use the original</button>':''}</div>`)},
+ savemsg(){const t=$('msgbox').value.trim();$('dlg').close();save(cur,{steps:{[pick]:{...st(pick),msg:t}}});toast('Message saved.')},
+ resetmsg(){$('dlg').close();save(cur,{steps:{[pick]:{...st(pick),msg:''}}});toast('Original message is back.')},
  savenote(){const n=$('notebox').value.trim();$('dlg').close();save(cur,{steps:{[pick]:{...st(pick),n}}})},
  paste(){dlg(`<h2><label for="tell">What happened?</label></h2><p>Paste call notes, an email or a WhatsApp chat. I'll suggest which steps to update, and you decide.</p><textarea id="tell"></textarea><p id="out" role="status" class="note" hidden></p><div class="row"><button class="main" data-a="read" id="go">Read my notes</button>${X('Cancel')}</div>`)},
  ask(){dlg(`<h2><label for="tell">What would you like to know?</label></h2><p class="dim">About: ${esc(BY[pick].t)}</p><textarea id="tell" style="min-height:90px"></textarea><p id="out" role="status" class="note" hidden></p><div class="row"><button class="main" data-a="send" id="go">Ask</button>${X('Close')}</div>`)},
@@ -198,6 +212,7 @@ const act={
  del(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete for good? Press again';return}
    const id=$('dlg').dataset.id;$('dlg').close();const{[id]:_,...r}=docs;docs=r;act.home();if(db)chain=chain.then(()=>db.doc('customers/'+id).delete()).catch(()=>toast('It could not be deleted.'))},
  copyrep(b){copy($('rep').value,b)},report,read,send,apply:applyRev};
+const qrow=(k,q,a)=>`<div style="margin-top:14px"><label for="a_${k}">${esc(q)}</label><textarea id="a_${k}" data-k="${k}" style="min-height:70px">${esc(a)}</textarea></div>`;
 const X=t=>`<button data-a="x">${t}</button>`;
 function dlg(h){$('dlg').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -278,9 +293,10 @@ function browserDb(){const K='carrie-customers';let all={},next=null;
 
 // start
 const H=window.claude?.hot;
-H?.snapshot?.(()=>{const t=['tell','notebox'].find(i=>$(i)&&$('dlg').open);return{cur,view,stage,pick,help,box:t?[t==='notebox'?'note':$('go').dataset.a==='read'?'paste':'ask',t,$(t).value]:null}});
+H?.snapshot?.(()=>{if($('dlg').open&&($('qs')||$('msgbox')))return{cur,view,stage,pick,help,form:[$('qs')?'answers':'editmsg',[...$('dlg').querySelectorAll('[data-own]')].length,[...$('dlg').querySelectorAll('input,textarea')].map(e=>[e.id,e.value])]};
+  const t=['tell','notebox'].find(i=>$(i)&&$('dlg').open);return{cur,view,stage,pick,help,box:t?[t==='notebox'?'note':$('go').dataset.a==='read'?'paste':'ask',t,$(t).value]:null}});
 function boot(d){d=d||{};if(d.view&&d.cur!=null){cur=d.cur;stage=d.stage|0;pick=d.pick??null;help=!!d.help}
-  const back=()=>{if(!d.view||!docs[cur])return;view=d.view;const x=d.box;d={};draw();if(x&&(x[0]==='paste'||BY[pick])){act[x[0]]();$(x[1]).value=x[2]}};
+  const back=()=>{if(!d.view||!docs[cur])return;view=d.view;const x=d.box,f=d.form;d={};draw();if(f&&BY[pick]){act[f[0]]();for(let i=0;i<f[1];i++)act.addq();f[2].forEach(([i,v])=>{if($(i))$(i).value=v})}if(x&&(x[0]==='paste'||BY[pick])){act[x[0]]();$(x[1]).value=x[2]}};
   (async()=>{
     local=!window.claude?.use;
     draw();
