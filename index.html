@@ -28,7 +28,11 @@ main{padding-block:26px 64px}main>*+*{margin-top:26px}
 .road i{position:absolute;bottom:-12px;width:32px;height:32px;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:var(--shadow);transform:translateX(-50%);display:grid;place-items:center}.road svg{width:20px;height:12px}
 .ends{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--dim)}
 .card{display:block;width:100%;text-align:left;padding:18px 20px;margin-top:14px;border-radius:14px;box-shadow:var(--shadow)}.card h2+span{font-weight:400;color:var(--dim)}.card .road{margin-top:12px}
-#segs{display:flex;gap:4px;margin-top:20px}#segs i{flex:1;height:8px;border-radius:4px;background:var(--line)}#segs .ok{background:var(--orange)}#segs .on{background:var(--hot);height:12px;margin-top:-2px}
+#segs{display:flex;gap:4px;margin-top:8px}#segs button{flex:1;min-width:0;height:36px;min-height:0;padding:0;border:0;background:none;position:relative}#segs button::before{content:"";position:absolute;left:0;right:0;top:14px;height:8px;border-radius:4px;background:var(--line);transition:transform .15s}#segs button:hover::before{transform:scaleY(1.8)}#segs .ok::before{background:var(--orange)}#segs .on::before{background:var(--hot);height:12px;top:12px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin-top:8px;border:1.5px solid var(--line);border-radius:10px;font-weight:400;cursor:pointer;transition:border-color .15s,background .15s}.check:hover{border-color:var(--green)}.check input{width:24px;height:24px;min-height:24px;flex:none;margin:1px 0 0;accent-color:var(--green)}.check:has(:checked){background:var(--soft);border-color:var(--green)}
+button{transition:transform .1s,border-color .15s,background .15s}button:active{transform:scale(.97)}
+.pop{position:fixed;width:10px;height:14px;top:40%;left:50%;pointer-events:none;z-index:20;animation:pop 1.1s cubic-bezier(.2,.7,.4,1) forwards}@keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:no-preference){.in .road b{animation:grow .9s ease-out}.in .road i{animation:drive .9s ease-out}@keyframes grow{from{width:0}}@keyframes drive{from{left:0}}}
 .ask{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:22px}.ask>*+*{margin-top:14px}
 ul{padding-left:22px}.msg{white-space:pre-wrap;overflow-wrap:anywhere;border:1.5px solid var(--line);border-radius:10px;padding:16px;background:var(--soft)}
 .note{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -139,7 +143,7 @@ function draw(){
   $('head').innerHTML=h+(local&&view==='home'?'<p>Test mode: customers are saved in this browser only. Reading notes and asking questions work only in Claude.</p>':'')+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
   $('body').innerHTML=b;
   const key=[view,cur,view==='step'?pick+help:view==='end'?stage:''].join();
-  if(key!==last){$('body').classList.remove('in');void $('body').offsetWidth;$('body').classList.add('in');if(last){scrollTo(0,0);if(!$('dlg').open)$('head').querySelector('h1')?.focus({preventScroll:true})}last=key}
+  if(key!==last){for(const x of ['head','body'])$(x).classList.remove('in');void $('body').offsetWidth;for(const x of ['head','body'])$(x).classList.add('in');if(last){scrollTo(0,0);if(!$('dlg').open)$('head').querySelector('h1')?.focus({preventScroll:true})}last=key}
 }
 function home(){
   const ids=Object.keys(docs).sort((a,b)=>String(docs[a].name).localeCompare(String(docs[b].name))),hey=`Hey${who?' '+esc(who):' there'}!`;
@@ -160,7 +164,7 @@ function customer(c){
    <div class="row links foot">${w?`<button class="plain" data-a="waits">Waiting for a reply (${w})</button>`:''}<button class="plain" data-a="history">What happened so far</button><button class="plain" data-a="paste">Paste notes</button><button class="plain" data-a="report">Write a status update</button><button class="plain" data-a="team">Team and roles</button><button class="plain" data-a="edit">Customer details</button></div>`]}
 function step(c,s){
   const v=st(s.id,c),L=GUIDE[s.n][3],i=L.findIndex(x=>x.id===s.id),m=s.m?message(s,c):'';
-  const head=bar(esc(c.name),'customer','<button class="plain" data-a="all">Jump to a step</button>')+`<p style="margin:0 0 8px">${GUIDE[s.n][0]}, step ${i+1} of ${L.length}</p><h1 tabindex="-1">${esc(s.t)}</h1><div id="segs" aria-hidden="true">${L.map((x,j)=>`<i class="${j===i?'on':closed(st(x.id,c).s)?'ok':''}"></i>`).join('')}</div>`;
+  const head=bar(esc(c.name),'customer','<button class="plain" data-a="all">Jump to a step</button>')+`<p style="margin:0 0 8px">${GUIDE[s.n][0]}, step ${i+1} of ${L.length}</p><h1 tabindex="-1">${esc(s.t)}</h1><div id="segs">${L.map((x,j)=>`<button data-step="${x.id}" class="${j===i?'on':closed(st(x.id,c).s)?'ok':''}" title="${esc(BY[x.id].t)}" aria-label="Step ${j+1}: ${esc(BY[x.id].t)}"></button>`).join('')}</div>`;
   const when=`<div><p>It counts as done when:</p><ul>${s.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
   const box=(q,inner,btns)=>`<div class="ask"><h2>${q}</h2>${inner}<div class="row big">${btns}</div></div>`;
   const B=(a,t,k='')=>`<button class="${k}" data-a="${a}">${t}</button>`;
@@ -169,7 +173,7 @@ function step(c,s){
   else if(v.s==='waiting')ask=box('Did they reply?',`<p>You've been waiting since ${nice(v.d)||'you sent the message'}.</p>${help?`<p class="msg">${esc(reminder(s,c))}</p>`:when}`,help?B('chase','Copy reminder','main')+B('done',"They replied, it's done"):B('done',"Yes, it's done",'main')+B('help','Not yet, write a reminder')+B('todo',"I'm not waiting",'plain'));
   else if(help)ask=box('Here is what to do',`<p>${esc(s.y)}</p><p class="dim">Who does it: ${esc(s.w)}</p>`+(m?`<h3>${s.to==='t'?'Send this to your RoaDo team':'Send this to the customer'}</h3><p class="msg">${esc(m)}</p>`:''),
      (m?B('copy','Copy message','main')+B('editmsg','Edit message')+B('sent','I sent it'):'')+B('done',"It's done"));
-  else ask=box('Is this done?',when,B('done',"Yes, it's done",'main')+B('help','Not yet, help me')+B('na',"Doesn't apply",'plain'));
+  else ask=box('Is this done?',`<p>Tick each one as you finish it (${s.k.filter((_,n)=>v.t.includes(n)).length} of ${s.k.length}).</p><div>${s.k.map((k,n)=>`<label class="check"><input type="checkbox" id="k${n}" data-k="${n}"${v.t.includes(n)?' checked':''}><span>${esc(k)}</span></label>`).join('')}</div>`,B('done',"Yes, it's done",'main')+B('help','Not yet, help me')+B('na',"Doesn't apply",'plain'));
   return[head,`<p style="font-size:19px">${esc(s.x)}</p>${v.n?`<div><h3>Your notes</h3><p class="note">${esc(v.n)}</p></div>`:''}${ask}
    <div>${answered(s,c).length?'<h3>Their answers</h3>'+qaList(s,c):''}<button data-a="answers" style="margin-top:12px">${answered(s,c).length?'Edit answers':'Write their answers'} (${answered(s,c).length} of ${qa(s,c).length})</button>${['s1_2','s2_1'].includes(s.id)?' <button data-a="team">Team and roles</button>':''}</div>
    <div class="row apart foot">${i||s.n?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}${B('team','Team','plain')}${B('editstep','Edit step','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
@@ -199,7 +203,7 @@ const act={
  fwd(){const L=GUIDE[BY[pick].n][3];open(L[L.findIndex(x=>x.id===pick)+1].id)},
  copy(b){copy(message(BY[pick]),b)},chase(b){copy(reminder(BY[pick],C()),b)},
  sent(){answer(BY[pick],{s:'waiting'},"Great, I'll remember you're waiting for a reply.")},
- done(){const s=BY[pick],o=ALL.some(x=>x.f?.includes(s.id)&&!closed(st(x.id).s));answer(s,{s:'done'},'Done!'+(o?' I also ticked the matching go-live step.':''));
+ done(){const s=BY[pick],o=ALL.some(x=>x.f?.includes(s.id)&&!closed(st(x.id).s));answer(s,{s:'done'},'Done!'+(o?' I also ticked the matching go-live step.':''));party(stageOpen(C(),s.n).length?14:70);
    if(s.id==='s9_15'&&!parse(C().golive))form(cur,'Signed off! Which day do you go live? I need the date to start hypercare.')},
  na(){answer(BY[pick],{s:'na'},"Okay, I'll leave that one out.")},
  todo(){const v=st(pick);help=false;setSteps({[pick]:{s:'todo',t:v.s==='done'?[]:v.t}})},
@@ -246,7 +250,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.step)open(b.dataset.step);
   else if(b.dataset.stageopen){stage=+b.dataset.stageopen;act.all()}
   else if(b.dataset.a)act[b.dataset.a](b)});
-document.addEventListener('change',e=>{if(e.target.id==='jump')$('jumplist').innerHTML=stepList(+e.target.value);if(e.target.id==='stage'){stage=+e.target.value;draw();$('stage').focus()}});
+function party(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  for(let i=0;i<n;i++){const e=document.createElement('span');e.className='pop';e.setAttribute('aria-hidden','true');
+    e.style.cssText=`background:${['#00573f','#ff7a35','#b8430a','#7fd6b4'][i%4]};--x:${(Math.random()-.5)*90}vw;--y:${(Math.random()-.6)*80}vh;--r:${Math.random()*720}deg`;
+    e.addEventListener('animationend',()=>e.remove());document.body.append(e)}}
+document.addEventListener('change',e=>{const k=e.target.dataset.k;
+  if(view==='step'&&e.target.type==='checkbox'&&k!=null&&!$('dlg').contains(e.target)){const s=BY[pick],v=st(pick),n=+k,t=e.target.checked?[...v.t,n]:v.t.filter(x=>x!==n);
+    if(s.k.every((_,i)=>t.includes(i)))act.done();else{setSteps({[pick]:{t}});$('k'+n)?.focus({preventScroll:true})}return}if(e.target.id==='jump')$('jumplist').innerHTML=stepList(+e.target.value);if(e.target.id==='stage'){stage=+e.target.value;draw();$('stage').focus()}});
 $('dlg').addEventListener('close',()=>ctl?.abort());
 
 // customer details
