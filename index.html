@@ -28,7 +28,7 @@ main{padding-block:26px 64px}main>*+*{margin-top:26px}
 .road i{position:absolute;bottom:-12px;width:32px;height:32px;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:var(--shadow);transform:translateX(-50%);display:grid;place-items:center}.road svg{width:20px;height:12px}
 .ends{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--dim)}
 .card{display:block;width:100%;text-align:left;padding:18px 20px;margin-top:14px;border-radius:14px;box-shadow:var(--shadow)}.card h2+span{font-weight:400;color:var(--dim)}.card .road{margin-top:12px}
-.face{width:36px;height:36px;border-radius:50%;flex:none}.hello{display:flex;gap:18px;align-items:center}.hello .face{width:112px;height:112px;box-shadow:var(--shadow)}.hello.small .face{width:84px;height:84px}.who{display:flex;gap:10px;align-items:center}
+.face{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none}.hello{display:flex;gap:18px;align-items:center}.hello .face{width:112px;height:112px;box-shadow:var(--shadow)}.hello.small .face{width:84px;height:84px}.who{display:flex;gap:10px;align-items:center}
 .face .eyes{transform-origin:60px 60px}.face .mouth{transform-origin:60px 77px}
 @media(prefers-reduced-motion:no-preference){.face .eyes{animation:blink 4.5s infinite}@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}.in .hello .mouth{animation:talk .3s ease-in-out .2s 5}@keyframes talk{50%{transform:scaleY(1.7)}}}
 @media(max-width:480px){.hello{gap:12px}.hello .face{width:76px;height:76px}.hello.small .face{width:60px;height:60px}.hello h1{font-size:25px}}
@@ -136,14 +136,10 @@ const TRUCK='<svg viewBox="0 0 20 12" aria-hidden="true" fill="#15201b"><path d=
 const road=c=>{const i=now(c),n=GUIDE[i][3].length,p=Math.min(100,(i+(n-stageOpen(c,i).length)/n)/12*100);
   return `<div class="road" role="img" aria-label="Stage ${i+1} of 12: ${GUIDE[i][0]}"><b style="width:${p}%"></b><span style="position:absolute;inset:0 16px"><i style="left:${p}%">${TRUCK}</i></span></div><div class="ends" aria-hidden="true"><span>Presales</span><span>Stage ${i+1} of 12</span><span>Handover</span></div>`};
 
-const FACE=cls=>`<svg class="face ${cls}" viewBox="0 0 120 120" role="img" aria-label="Carrie"><circle cx="60" cy="60" r="60" fill="#eef4f0"/>
-<path fill="#3a241c" d="M60 12c-27 0-41 19-41 46 0 20-3 32-9 42 12 8 26 6 30 0h40c4 6 18 8 30 0-6-10-9-22-9-42 0-27-14-46-41-46z"/>
-<path fill="#00573f" d="M24 120c2-19 16-27 36-27s34 8 36 27z"/><path fill="#e7a97f" d="M51 78h18v17q-9 8-18 0z"/>
-<ellipse cx="60" cy="58" rx="28" ry="31" fill="#f3bd93"/><path fill="#3a241c" d="M31 58c-2-26 11-39 29-39s31 13 29 39c-5-6-8-13-9-19-10 10-29 16-49 19z"/>
-<g class="eyes" fill="#2b1a14"><ellipse cx="49" cy="60" rx="3.6" ry="4.4"/><ellipse cx="71" cy="60" rx="3.6" ry="4.4"/><g fill="#fff"><circle cx="50.3" cy="58.4" r="1.2"/><circle cx="72.3" cy="58.4" r="1.2"/></g></g>
-<path d="M43 52q6-4 11-1M66 51q5-3 11 1" fill="none" stroke="#3a241c" stroke-width="2" stroke-linecap="round"/><path d="M60 63q-3 7 1 8" fill="none" stroke="#c98a63" stroke-width="2" stroke-linecap="round"/>
-<g fill="#ff7a35" opacity=".35"><circle cx="43" cy="71" r="5"/><circle cx="77" cy="71" r="5"/></g><path class="mouth" d="M50 76q10 11 20 0q-10 3-20 0z" fill="#b8430a" stroke="#b8430a" stroke-width="2" stroke-linejoin="round"/>
-<g fill="none" stroke="#ff7a35" stroke-width="4" stroke-linecap="round"><path d="M31 58C28 8 92 8 89 58"/><path d="M89 66q0 17-22 18"/></g><g fill="#ff7a35"><rect x="25" y="52" width="9" height="18" rx="4.5"/><rect x="86" y="52" width="9" height="18" rx="4.5"/><circle cx="66" cy="84" r="4"/></g></svg>`;
+const FACE=cls=>`<svg class="face ${cls}" viewBox="0 0 120 120" role="img" aria-label="Carrie"><circle cx="60" cy="60" r="60" fill="#eef4f0"/><path fill="#241712" d="M60 14c-25 0-38 18-38 42v34q14 8 24-2h28q10 10 24 2V56c0-24-13-42-38-42z"/>
+ <path fill="#00573f" d="M20 120c2-22 18-30 40-30s38 8 40 30z"/><path fill="#e7a97f" d="M51 76h18v20q-9 8-18 0z"/><path fill="#fff" d="M48 90l12 22 12-22-12 6z"/><path fill="#003f2e" d="M48 90l-8 6 14 20 6-4zM72 90l8 6-14 20-6-4z"/><circle cx="82" cy="104" r="3.5" fill="#ff7a35"/><ellipse cx="60" cy="58" rx="26" ry="30" fill="#f3bd93"/><path fill="#241712" d="M33 56c-1-25 10-36 29-36 17 0 28 12 26 36-6-6-9-13-10-20-12 12-27 17-45 20z"/><g class="eyes" fill="#2b1a14"><ellipse cx="49" cy="59" rx="3.4" ry="4"/><ellipse cx="71" cy="59" rx="3.4" ry="4"/><g fill="#fff"><circle cx="50.2" cy="57.6" r="1.1"/><circle cx="72.2" cy="57.6" r="1.1"/></g></g>
+<path d="M43 51q6-4 12-1M65 50q6-3 12 1" fill="none" stroke="#2b1a14" stroke-width="2.2" stroke-linecap="round"/><path d="M60 62q-3 7 1 8" fill="none" stroke="#c98a63" stroke-width="2" stroke-linecap="round"/>
+<path class="mouth" d="M51 77q9 7 18 0q-9 3-18 0z" fill="#b8430a" stroke="#b8430a" stroke-width="2" stroke-linejoin="round"/><g fill="none" stroke="#ff7a35" stroke-width="2.4"><rect x="40" y="52" width="17" height="14" rx="6"/><rect x="63" y="52" width="17" height="14" rx="6"/><path d="M57 57q3-2 6 0"/></g></svg>`;
 const hello=(h,size='')=>`<div class="hello ${size}">${FACE('')}<div>${h}</div></div>`;
 
 // one screen at a time
