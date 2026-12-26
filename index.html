@@ -169,7 +169,7 @@ function draw(){
   const s=view==='step'?BY[pick]:null;if(view==='step'&&!s)view='customer';
   const [h,b]=view==='home'?home():view==='customer'?customer(c):view==='end'?end(c):step(c,s);
   const had=document.activeElement?.id==='truck';$('head').style.setProperty('--truck',truckArt);
-  $('head').innerHTML=h+(local&&view==='home'?'<p>Test mode: customers are saved in this browser only. Reading notes and asking questions work only in Claude.</p>':'')+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
+  $('head').innerHTML=h+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
   $('body').innerHTML=b;
   if(had)$('truck')?.focus({preventScroll:true});
   const key=[view,cur,view==='step'?pick+help:view==='end'?stage:''].join();
