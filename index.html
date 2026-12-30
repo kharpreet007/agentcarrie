@@ -238,12 +238,11 @@ function home(){
   const intro="I'll help you get every trucking company rolling on RoaDo, one calm, obvious step at a time.",add=c=>`<button class="${c}" data-a="new"><span aria-hidden="true">+</span> Add a new customer</button>`;
   if(fail)return[top,welcome(esc(fail))];
   if(!loaded&&!ids.length)return[top,welcome('Opening your customers...')];
-  const trySample=docs.sample||readonly?'':'<p><button class="plain" data-a="sample">Try a sample customer with every answer filled</button></p>';
-  if(!ids.length)return[top,welcome(intro+" Let's add your first customer.",add('main'))+trySample];
-  const last=docs[lastOpen()]?lastOpen():ids[0],l=docs[last],d=now(l),left=stageOpen(l,d).length;
+  if(!ids.length)return[top,welcome(intro+" Let's add your first customer.",add('main'))];
+  const last=docs[lastOpen()]?lastOpen():ids.find(i=>i!=='sample')||ids[0],l=docs[last],d=now(l),left=stageOpen(l,d).length;
   return[top,welcome(intro,`<button class="main" data-a="others" aria-expanded="${others}">Pick a customer <span aria-hidden="true">${others?'\u2191':'\u2192'}</span></button>${add('')}`)
    +(others?`<div>${ids.map(i=>`<button class="card" data-cust="${esc(i)}"><h2>${esc(docs[i].name)}</h2><span>${esc(headline(docs[i]).replace("You're in","In"))}</span>${road(docs[i])}</button>`).join('')}</div>`:'')
-   +`<button class="card jump" data-cust="${esc(last)}"><span class="dot">${TRUCK}</span><span><b>Jump back into ${esc(l.name)}</b><span>${esc(GUIDE[d][0])} stage \u00b7 ${plural(left,'step')} left</span></span><span class="go" aria-hidden="true">\u203a</span></button>`+trySample]}
+   +`<button class="card jump" data-cust="${esc(last)}"><span class="dot">${TRUCK}</span><span><b>Jump back into ${esc(l.name)}</b><span>${esc(GUIDE[d][0])} stage \u00b7 ${plural(left,'step')} left</span></span><span class="go" aria-hidden="true">\u203a</span></button>`]}
 function customer(c){
   const w=waits(c).length,now_=now(c),q_=next(c),n=q_&&BY[q_.id],total=ALL.length,done=total-GUIDE.reduce((k,g,i)=>k+stageOpen(c,i).length,0);
   const meter=(k,t,cls='')=>`<span class="meter ${cls}" aria-hidden="true"><i style="width:${Math.round(k/t*100)}%"></i></span>`;
@@ -291,11 +290,13 @@ let typing;
 function keep(t){clearTimeout(typing);if(!t.isConnected||readonly)return;const v=st(pick),x=qa(BY[pick]).find(q=>q.k===t.dataset.k),val=t.value.trim();if(!x||val===(x.a||''))return;
   save(cur,{steps:{[pick]:{...v,a:{...v.a,[x.k]:val},qt:{...v.qt,[x.k]:x.q}}}},true);$('tally').textContent=tally(BY[pick]);need(BY[pick])}
 document.addEventListener('input',e=>{if(e.target.matches('#inline textarea')){clearTimeout(typing);typing=setTimeout(keep,900,e.target)}});
-// made-up customer in sample.js, fetched only when asked for
-function addSample(b){b.disabled=true;const e=document.createElement('script');e.src='sample.js';
-  e.onload=()=>{const d=window.SAMPLE;docs={...docs,sample:d};cur='sample';stage=0;view='customer';draw();toast('Sample customer added. Every answer in it is made up.');
-    if(db)chain=chain.then(()=>db.doc('customers/sample').set(d)).catch(()=>toast('The sample was not saved. Check your connection and try again.'))};
-  e.onerror=()=>{b.disabled=false;e.remove();toast("I couldn't load the sample. Try again.")};document.head.append(e)}
+// Bluepine Haulage is a made-up customer (sample.js). It is added once; deleting it leaves a marker so it stays gone.
+let geIn=false,seeding=false;
+function seed(){if(!geIn||!loaded||readonly||seeding||GE._sampleGone)return;
+  if(docs.sample){if(docs.sample.name==='Maple Test Trucking (sample)'){seeding=true;save('sample',{name:'Bluepine Haulage'})}return}
+  seeding=true;const e=document.createElement('script');e.src='sample.js';
+  e.onload=()=>{const d=window.SAMPLE;if(!d)return;docs={...docs,sample:d};draw();chain=chain.then(()=>db.doc('customers/sample').set(d)).catch(()=>{})};
+  e.onerror=()=>{seeding=false;e.remove()};document.head.append(e)}
 function end(c){
   const L=GUIDE[stage][3],w=L.filter(s=>st(s.id,c).s==='waiting'),t=L.filter(s=>st(s.id,c).s==='todo'),d=hyDay(c),nx=stage<11?GUIDE[stage+1][0]:'';
   const f=t.find(s=>s.day!=null&&(d===null||d<s.day));
@@ -359,10 +360,9 @@ const act={
  paste(){dlg(`<h2><label for="tell">What happened?</label></h2><p>Paste call notes, an email or a WhatsApp chat. I'll suggest which steps to update, and you decide.</p><textarea id="tell"></textarea><p id="out" role="status" class="note" hidden></p><div class="row"><button class="main" data-a="read" id="go">Read my notes</button>${X('Cancel')}</div>`)},
  ask(){dlg(`<h2><label for="tell">What would you like to know?</label></h2><p class="dim">About: ${esc(BY[pick].t)}</p><textarea id="tell" style="min-height:90px"></textarea><p id="out" role="status" class="note" hidden></p><div class="row"><button class="main" data-a="send" id="go">Ask</button>${X('Close')}</div>`)},
  x(){$('dlg').close()},
- sample:addSample,
  xlstage(b){xlopen(false);excel(stage,b)},xlall(b){xlopen(false);excel(null,b)},xltoggle(b){const on=!b.parentNode.classList.contains('open');xlopen(false);xlopen(on,b.parentNode)},undo(){undoFn?.();$('toast').hidden=true},
  del(b){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete for good? Press again';return}
-   const id=$('dlg').dataset.id;$('dlg').close();const{[id]:_,...r}=docs;docs=r;act.home();if(db)chain=chain.then(()=>db.doc('customers/'+id).delete()).catch(()=>toast('It could not be deleted.'))},
+   const id=$('dlg').dataset.id;$('dlg').close();const{[id]:_,...r}=docs;docs=r;if(id==='sample'){GE={...GE,_sampleGone:{gone:true}};if(db)chain=chain.then(()=>db.doc('guide/_sampleGone').set({gone:true})).catch(()=>{})}act.home();if(db)chain=chain.then(()=>db.doc('customers/'+id).delete()).catch(()=>toast('It could not be deleted.'))},
  copyrep(b){copy($('rep').value,b)},report,read,send,apply:applyRev};
 const qrow=(k,q,a)=>`<div style="margin-top:14px"><label for="a_${k}">${esc(q)}</label><textarea id="a_${k}" data-k="${k}" style="min-height:70px">${esc(a)}</textarea></div>`;
 const stepList=i=>GUIDE[i][3].map((s,j)=>item(BY[s.id],s.no||j+1)).join('');
@@ -557,9 +557,9 @@ function boot(d){d=d||{};if(d.view&&d.cur!=null){cur=d.cur;stage=d.stage|0;pick=
     db=local?browserDb():await window.claude.use('db').catch(()=>null);
     if(!db){fail="I can't reach your saved customers in this view. Open the page in Claude while signed in.";draw();return}
     const t=setTimeout(()=>{late=true;draw()},10000);
-    db.collection('guide').onSnapshot(q=>{GE=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));draw()},()=>toast('Your step edits could not be loaded.'));
+    db.collection('guide').onSnapshot(q=>{GE=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));geIn=true;draw();seed()},()=>toast('Your step edits could not be loaded.'));
     db.collection('customers').onSnapshot(q=>{if(q.metadata.fromCache&&q.empty)return;if(!q.metadata.fromCache){clearTimeout(t);late=false;loaded=true}
-      docs=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));if(d.view)back();draw()},
+      docs=Object.fromEntries(q.docs.map(x=>[x.id,x.data()]));if(d.view)back();draw();seed()},
       ()=>{clearTimeout(t);fail="I can't reach your saved customers right now. Please reload the page.";docs={};view='home';draw()});
   })()}
 H?.ready?H.ready(boot):boot(H?.data);
