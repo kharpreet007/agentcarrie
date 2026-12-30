@@ -60,6 +60,7 @@ section>.row h2{margin:0}section>.meter{margin:10px 0 14px}
 .drivebar{position:relative;height:36px;display:flex;flex-direction:column;justify-content:center}.drivebar .meter i{background:var(--orange)}
 .rig{position:absolute;top:0;left:calc((100% - 36px)*var(--p));width:36px;height:36px;box-sizing:border-box;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:var(--shadow);display:grid;place-items:center}.rig svg{width:21px;height:13px}
 @media(prefers-reduced-motion:no-preference){.in .rig{animation:drive .9s ease-out}}
+.feats{margin:0 0 6px;font-size:14px}
 .qg{margin:22px 0 4px;color:var(--green);border-bottom:2px solid var(--line);padding-bottom:4px}
 .ends{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--dim)}
 .card{display:block;width:100%;text-align:left;padding:18px 20px;margin-top:14px;border-radius:14px;box-shadow:var(--shadow)}.card h2+span{font-weight:400;color:var(--dim)}.card .road{margin-top:12px}
@@ -274,11 +275,13 @@ function step(c,s){
   return[head,`<p style="font-size:19px">${esc(s.x)}</p>${v.n?`<div><h3>Your notes</h3><p class="note">${esc(v.n)}</p></div>`:''}${ask}
    ${inline(s,c)}
    <div class="row apart foot">${i||s.n?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}${B('team','Team','plain')}${B('editstep','Edit step','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
+const modq=t=>{const m=/^Modules \u00b7 (.+?), (.+?): which are needed\? (.+)$/.exec(t);return m&&{area:m[1],name:m[2],list:m[3].split('; ')}};
 const grp=t=>t.includes(' \u00b7 ')?t.split(' \u00b7 ')[0]:'';
 const tally=(s,c=C())=>`${answered(s,c).length} of ${qa(s,c).length} answered. I save as you type.`;
 function inline(s,c){const L=qa(s,c);
-  return `<section id="inline"><h2>Questions for them</h2><p class="dim" id="tally"></p>${L.map((x,i)=>(grp(x.q)&&(!i||grp(L[i-1].q)!==grp(x.q))?`<h3 class="qg">${esc(grp(x.q))}</h3>`:'')+`<div style="margin-top:14px"><label for="in_${x.k}">${esc(grp(x.q)?x.q.slice(grp(x.q).length+3):x.q)}</label><textarea id="in_${x.k}" data-k="${x.k}" style="min-height:64px" placeholder="Type their answer"${readonly?' readonly':''}></textarea></div>`).join('')}<div class="row" style="margin-top:14px"><button data-a="ownq">Add your own question</button>${['s1_2','s2_1'].includes(s.id)?'<button data-a="team">Team and roles</button>':''}</div></section>`}
-const brief=q=>{let t=q.split(': which are needed?')[0].replace(' \u00b7 ',': ');return t.length>60?t.slice(0,58).trim()+'\u2026':t};
+  return `<section id="inline"><h2>Questions for them</h2><p class="dim" id="tally"></p>${L.map((x,i)=>{const m=modq(x.q),head=q=>{const n=modq(q);return n?'Modules: '+n.area:grp(q)},h=head(x.q);
+    return(h&&(!i||head(L[i-1].q)!==h)?`<h3 class="qg">${esc(h)}</h3>`:'')+`<div style="margin-top:14px"><label for="in_${x.k}">${esc(m?m.name:grp(x.q)?x.q.slice(grp(x.q).length+3):x.q)}</label>${m?`<p class="dim feats">Which do they need? ${esc(m.list.join(' \u00b7 '))}</p>`:''}<textarea id="in_${x.k}" data-k="${x.k}" style="min-height:64px" placeholder="Type their answer"${readonly?' readonly':''}></textarea></div>`}).join('')}<div class="row" style="margin-top:14px"><button data-a="ownq">Add your own question</button>${['s1_2','s2_1'].includes(s.id)?'<button data-a="team">Team and roles</button>':''}</div></section>`}
+const brief=q=>{const m=modq(q);let t=m?m.name:q.replace(' \u00b7 ',': ');return t.length>60?t.slice(0,58).trim()+'\u2026':t};
 function need(s){const el=$('need');if(!el)return;const L=qa(s),miss=L.filter(x=>!x.a),cap=CAPTURE.includes(s.id),n=L.length-miss.length;
   el.textContent=!miss.length?`All ${L.length} questions below are answered.`:`${n} of ${L.length} questions below answered. Still missing: ${miss.slice(0,4).map(x=>brief(x.q)).join('; ')}${miss.length>4?`; and ${miss.length-4} more`:''}.`;
   const b=document.querySelector('#body .ask [data-a=done]');if(cap&&b){b.textContent=miss.length?'Mark done anyway':"Yes, it's done";b.className=miss.length?'':'main'}}
@@ -435,16 +438,17 @@ const XL_WORD={todo:'Open',waiting:'Waiting',done:'Done',na:"Doesn't apply"},XL_
 const xlStatus=v=>XL_WORD[v]?v:'todo';
 function sheet(X,rows,widths){const ws=X.utils.aoa_to_sheet(rows.map(r=>r.v)),edge={style:'thin',color:{rgb:'C9D3CD'}},merges=[],n=widths.length;
   ws['!cols']=widths.map(wch=>({wch}));
-  ws['!rows']=rows.map(r=>({hpt:r.kind==='band'?26:r.kind==='gap'?10:Math.max(r.min||18,...r.v.map((t,c)=>r.skip?.includes(c)?0:String(t??'').split('\n').reduce((k,l)=>k+Math.max(1,Math.ceil(l.length*1.1/widths[c])),0)*15+4))}));
+  ws['!rows']=rows.map(r=>({hpt:r.kind==='band'?26:r.kind==='gap'?10:r.kind==='sub'?22:Math.max(r.min||18,...r.v.map((t,c)=>r.skip?.includes(c)?0:String(t??'').split('\n').reduce((k,l)=>k+Math.max(1,Math.ceil(l.length*1.1/widths[c])),0)*15+4))}));
   rows.forEach((row,r)=>{for(let c=0;c<n;c++){const at=X.utils.encode_cell({r,c}),cell=ws[at]||(ws[at]={t:'s',v:''});
       const st_={alignment:{wrapText:true,vertical:'top'},border:{top:edge,bottom:edge,left:edge,right:edge}},fill=rgb=>st_.fill={patternType:'solid',fgColor:{rgb}};
       if(row.kind==='head'){fill('00573F');st_.font={bold:true,color:{rgb:'FFFFFF'}}}
       else if(row.kind==='band'){const t=XL_TINT[row.status];fill(t[0]);st_.font={bold:true,sz:12,color:{rgb:t[1]}};st_.alignment.vertical='center'}
       else if(row.kind==='gap'){delete st_.border}
+      else if(row.kind==='sub'){fill('A9D5BF');st_.font={bold:true,color:{rgb:'06402B'}};st_.alignment.vertical='center'}
       else if(row.kind==='q'){if(!c){fill(row.cat?'DCEBE3':'EEF5F1');st_.font={bold:true,color:{rgb:'00573F'}}}else if(c===2&&row.empty&&!row.wide)fill('FFF9EC')}
       else{const t=XL_TINT[row.tint?.[c]];if(t){fill(t[0]);st_.font={bold:true,color:{rgb:t[1]}}}else if(row.shade)fill('F1F7F4')}
       cell.s=st_}
-    if(row.kind==='band')merges.push({s:{r,c:0},e:{r,c:n-1}});
+    if(row.kind==='band'||row.kind==='sub')merges.push({s:{r,c:0},e:{r,c:n-1}});
     if(row.wide)merges.push({s:{r,c:1},e:{r,c:n-1}});
     if(row.merge)for(const c of row.merge.cols)merges.push({s:{r,c},e:{r:r+row.merge.span-1,c}})});
   ws['!merges']=merges;return ws}
@@ -457,7 +461,12 @@ function stageRows(c,i){const rows=[head_('Category','Question','Answer')];
     for(const x of list){const cut=x.q.indexOf(' \u00b7 '),cat=x.k[0]==='c'?'Your own':cut>0?x.q.slice(0,cut):'General';
       (cats.get(cat)||cats.set(cat,[]).get(cat)).push({q:cut>0&&x.k[0]!=='c'?x.q.slice(cut+3):x.q,a:x.a})}
     let odd=false;
-    for(const[cat,L]of cats){odd=!odd;L.forEach((x,m)=>rows.push({kind:'q',cat:odd,empty:!x.a,skip:[0],merge:!m&&L.length>1?{cols:[0],span:L.length}:null,v:[m?'':cat,x.q,x.a]}))}
+    for(const[cat,L]of cats){odd=!odd;
+      if(cat==='Modules'){let area='';for(const x of L){const m=modq('Modules \u00b7 '+x.q);
+          if(m&&m.area!==area){area=m.area;rows.push({kind:'sub',v:[`Modules: ${area}`,'','']})}
+          rows.push({kind:'q',cat:odd,empty:!x.a,v:[m?m.name:cat,m?m.list.map(f=>'\u2022 '+f).join('\n'):x.q,x.a]})}
+        continue}
+      L.forEach((x,m)=>rows.push({kind:'q',cat:odd,empty:!x.a,skip:[0],merge:!m&&L.length>1?{cols:[0],span:L.length}:null,v:[m?'':cat,x.q,x.a]}))}
     if(v.n)rows.push({kind:'q',cat:true,v:['Notes',v.n,''],wide:true});
     rows.push({kind:'gap',v:['','','']})});
   return rows}
