@@ -142,9 +142,9 @@ const message=(s,c=C())=>st(s.id,c).msg||fill(s.m,c)+'\n\nThanks'+(signName(c)?'
 
 // saving: one write at a time, shown straight away
 let chain=Promise.resolve();
-function save(id,patch){
+function save(id,patch,quiet){
   const merge=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?merge(o[k]||{},b[k]):b[k];return o};
-  docs={...docs,[id]:merge(docs[id]||{},patch)};draw();
+  docs={...docs,[id]:merge(docs[id]||{},patch)};if(!quiet)draw();
   if(!db)return;
   chain=chain.then(()=>db.doc('customers/'+id).update(patch)).catch(()=>toast('That change was not saved. Check your connection and try again.'));
 }
@@ -223,7 +223,8 @@ function draw(){
   const s=view==='step'?BY[pick]:null;if(view==='step'&&!s)view='customer';
   const [h,b]=view==='home'?home():view==='customer'?customer(c):view==='end'?end(c):step(c,s);
   $('head').innerHTML=h+(view!=='home'&&readonly?'<p>You can look around, but only editors can save changes.</p>':'')+(late?"<p>I can't reach the saved data right now, so this may be out of date.</p>":'');
-  $('body').innerHTML=b;
+  if($('body').dataset.was!==cur+pick+b){$('body').dataset.was=cur+pick+b;$('body').innerHTML=b}
+  fillans();
   const key=[view,cur,view==='step'?pick+help:view==='end'?stage:''].join();
   if(key!==last){for(const x of ['head','body'])$(x).classList.remove('in');void $('body').offsetWidth;for(const x of ['head','body'])$(x).classList.add('in');if(last){scrollTo(0,0);if(!$('dlg').open)($('head').querySelector('h1')||$('body').querySelector('h1'))?.focus({preventScroll:true})}last=key}
 }
@@ -267,8 +268,18 @@ function step(c,s){
      (m?B('copy','Copy message','main')+B('editmsg','Edit message')+B('sent','I sent it'):'')+B('done',"It's done"));
   else ask=box('Is this done?',`<p>Tick each one as you finish it (${s.k.filter((_,n)=>v.t.includes(n)).length} of ${s.k.length}).</p><div>${s.k.map((k,n)=>`<label class="check"><input type="checkbox" id="k${n}" data-k="${n}"${v.t.includes(n)?' checked':''}><span>${esc(k)}</span></label>`).join('')}</div>`,B('done',"Yes, it's done",'main')+B('help','Not yet, help me')+B('na',"Doesn't apply",'plain'));
   return[head,`<p style="font-size:19px">${esc(s.x)}</p>${v.n?`<div><h3>Your notes</h3><p class="note">${esc(v.n)}</p></div>`:''}${ask}
-   <div>${answered(s,c).length?'<h3>Their answers</h3>'+qaList(s,c):''}<button data-a="answers" style="margin-top:12px">${answered(s,c).length?'Edit answers':'Write their answers'} (${answered(s,c).length} of ${qa(s,c).length})</button>${['s1_2','s2_1'].includes(s.id)?' <button data-a="team">Team and roles</button>':''}</div>
+   ${inline(s,c)}
    <div class="row apart foot">${i||s.n?B('prev','Back','plain'):'<span></span>'}<div class="row links">${B('note',v.n?'Edit note':'Add a note','plain')}${B('ask','Ask Carrie','plain')}${B('team','Team','plain')}${B('editstep','Edit step','plain')}</div>${i<L.length-1?B('fwd','Skip','plain'):'<span></span>'}</div>`]}
+const grp=t=>t.includes(' \u00b7 ')?t.split(' \u00b7 ')[0]:'';
+const tally=(s,c=C())=>`${answered(s,c).length} of ${qa(s,c).length} answered. I save as you type.`;
+function inline(s,c){const L=qa(s,c);
+  return `<section id="inline"><h2>Questions for them</h2><p class="dim" id="tally"></p>${L.map((x,i)=>(grp(x.q)&&(!i||grp(L[i-1].q)!==grp(x.q))?`<h3 class="qg">${esc(grp(x.q))}</h3>`:'')+`<div style="margin-top:14px"><label for="in_${x.k}">${esc(grp(x.q)?x.q.slice(grp(x.q).length+3):x.q)}</label><textarea id="in_${x.k}" data-k="${x.k}" style="min-height:64px" placeholder="Type their answer"${readonly?' readonly':''}></textarea></div>`).join('')}<div class="row" style="margin-top:14px"><button data-a="ownq">Add your own question</button>${['s1_2','s2_1'].includes(s.id)?'<button data-a="team">Team and roles</button>':''}</div></section>`}
+function fillans(){const s=BY[pick];if(view!=='step'||!s)return;const a=Object.fromEntries(qa(s).map(x=>[x.k,x.a]));
+  document.querySelectorAll('#inline textarea').forEach(t=>{if(t!==document.activeElement)t.value=a[t.dataset.k]||''});$('tally').textContent=tally(s)}
+let typing;
+function keep(t){clearTimeout(typing);if(!t.isConnected||readonly)return;const v=st(pick),x=qa(BY[pick]).find(q=>q.k===t.dataset.k),val=t.value.trim();if(!x||val===(x.a||''))return;
+  save(cur,{steps:{[pick]:{...v,a:{...v.a,[x.k]:val},qt:{...v.qt,[x.k]:x.q}}}},true);$('tally').textContent=tally(BY[pick])}
+document.addEventListener('input',e=>{if(e.target.matches('#inline textarea')){clearTimeout(typing);typing=setTimeout(keep,900,e.target)}});
 function end(c){
   const L=GUIDE[stage][3],w=L.filter(s=>st(s.id,c).s==='waiting'),t=L.filter(s=>st(s.id,c).s==='todo'),d=hyDay(c),nx=stage<11?GUIDE[stage+1][0]:'';
   const f=t.find(s=>s.day!=null&&(d===null||d<s.day));
@@ -308,11 +319,12 @@ const act={
    return `<h3 style="margin-top:22px">${i+1}. ${g[0]}</h3>`+(L.length?L.map(s=>{const v=st(s.id,c);return item(s)+qaList(s,c)+(v.n||v.d?`<p class="note dim" style="padding:4px 4px 10px">${esc([nice(v.d),v.n].filter(Boolean).join('. '))}</p>`:'')}).join(''):`<p class="dim">Nothing recorded yet. <button class="plain" data-stageopen="${i}">See its steps</button></p>`)}).join('')}`)},
  waits(){dlg(`<h2>Waiting for a reply</h2><div>${waits(C()).map(x=>item(x)).join('')}</div>${X('Close')}`)},
  note(){dlg(`<h2><label for="notebox">Note for this step</label></h2><textarea id="notebox">${esc(st(pick).n)}</textarea><div class="row"><button class="main" data-a="savenote">Save note</button>${X('Cancel')}</div>`)},
- answers(){const s=BY[pick];dlg(`<h2>Their answers</h2><p class="dim">${esc(s.t)}. Fill in what you know. You can come back any time.</p><div id="qs">${qa(s).map((x,i,L)=>{const g=t=>t.includes(' · ')?t.split(' · ')[0]:'';return(g(x.q)&&(!i||g(L[i-1].q)!==g(x.q))?`<h3 class="qg">${esc(g(x.q))}</h3>`:'')+qrow(x.k,x.q,x.a)}).join('')}</div><button class="plain" data-a="addq">Add your own question</button><div class="row"><button class="main" data-a="saveanswers">Save answers</button>${X('Cancel')}</div>`)},
+ answers(){dlg(`<h2>Your own question</h2><p class="dim">${esc(BY[pick].t)}. It is added for ${esc(C().name)} only.</p><div id="qs"></div><button class="plain" data-a="addq">Add another</button><div class="row"><button class="main" data-a="saveanswers">Save</button>${X('Cancel')}</div>`)},
+ ownq(){act.answers();act.addq()},
  addq(){const n=$('qs').querySelectorAll('[data-own]').length;$('qs').insertAdjacentHTML('beforeend',`<div data-own style="margin-top:14px"><label for="cq${n}">Your question</label><input id="cq${n}"><label for="a_c${n}" style="margin-top:8px">Answer</label><textarea id="a_c${n}" style="min-height:70px"></textarea></div>`);$('cq'+n).focus()},
  saveanswers(){const v=st(pick),a={...v.a},cq=[...(v.cq||[])];$('qs').querySelectorAll('textarea[data-k]').forEach(t=>a[t.dataset.k]=t.value.trim());
    $('qs').querySelectorAll('[data-own]').forEach(d=>{const q=d.querySelector('input').value.trim(),t=d.querySelector('textarea').value.trim();if(q||t){a['c'+cq.length]=t;cq.push(q||'Question')}});
-   const qt={...v.qt};qa(BY[pick]).forEach(x=>qt[x.k]=x.q);$('dlg').close();save(cur,{steps:{[pick]:{...v,a,cq,qt}}});toast('Answers saved.')},
+   const qt={...v.qt};qa(BY[pick]).forEach(x=>qt[x.k]=x.q);$('dlg').close();save(cur,{steps:{[pick]:{...v,a,cq,qt}}});toast('Saved.')},
  editstep(){const s=BY[pick],edited=GE[pick]||st(pick).e;
    const f=(id,l,v,h)=>`<label for="${id}" style="margin-top:14px">${l}</label><textarea id="${id}" style="min-height:${h}px">${esc(v)}</textarea>`;
    dlg(`<h2>Edit this step</h2><div id="ed">${f('e_t','Step title',s.t,56)}${f('e_x','What it means',s.x,90)}${f('e_y','What you do',s.y,90)}${f('e_k','Done when (one per line)',s.k.join('\n'),90)}${f('e_m','Message to send',s.m,130)}<p class="dim">{contact}, {company} and {golive} fill in by themselves.</p>${f('e_q','Questions (one per line)',s.q.join('\n'),130)}<p class="dim">Leave the questions as they are and I'll rewrite them to match your changes.</p>
@@ -353,6 +365,7 @@ function party(n){if(matchMedia('(prefers-reduced-motion:reduce)').matches)retur
     e.style.cssText=`background:${['#00573f','#ff7a35','#b8430a','#7fd6b4'][i%4]};--x:${(Math.random()-.5)*90}vw;--y:${(Math.random()-.6)*80}vh;--r:${Math.random()*720}deg`;
     e.addEventListener('animationend',()=>e.remove());document.body.append(e)}}
 document.addEventListener('change',e=>{if(e.target.id==='xlpick'){const i=e.target.value;e.target.value='';if(i!==''){const b=e.target.closest('.xl').firstElementChild;xlopen(false);excel(+i,b)}return}const k=e.target.dataset.k;
+  if(e.target.matches('#inline textarea'))return keep(e.target);
   if(view==='step'&&e.target.type==='checkbox'&&k!=null&&!$('dlg').contains(e.target)){const s=BY[pick],v=st(pick),n=+k,t=e.target.checked?[...v.t,n]:v.t.filter(x=>x!==n);
     if(s.k.every((_,i)=>t.includes(i)))act.done();else{setSteps({[pick]:{t}});$('k'+n)?.focus({preventScroll:true})}return}if(e.target.id==='jump')$('jumplist').innerHTML=stepList(+e.target.value);});
 $('dlg').addEventListener('close',()=>ctl?.abort());
