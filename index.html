@@ -57,6 +57,9 @@ section>.row h2{margin:0}section>.meter{margin:10px 0 14px}
 .stg small{display:block;font-weight:600;font-size:12px;color:#8a3b00}.stg .st{font-size:14px;font-weight:600;color:var(--dim)}.stg.ok .st{color:var(--green)}.stg.wait .st{color:#8a3b00}
 @media(max-width:480px){.stg{grid-template-columns:32px minmax(0,1fr) auto;padding:8px 12px}.stg .meter{display:none}}
 .tools{gap:10px}.tools .xl{margin-left:0}.tools .xlmenu{left:0;right:auto}.tools .xl:last-child .xlmenu{left:auto;right:0}
+.drivebar{position:relative;height:36px;display:flex;flex-direction:column;justify-content:center}.drivebar .meter i{background:var(--orange)}
+.rig{position:absolute;top:0;left:calc((100% - 36px)*var(--p));width:36px;height:36px;box-sizing:border-box;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:var(--shadow);display:grid;place-items:center}.rig svg{width:21px;height:13px}
+@media(prefers-reduced-motion:no-preference){.in .rig{animation:drive .9s ease-out}}
 .ends{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--dim)}
 .card{display:block;width:100%;text-align:left;padding:18px 20px;margin-top:14px;border-radius:14px;box-shadow:var(--shadow)}.card h2+span{font-weight:400;color:var(--dim)}.card .road{margin-top:12px}
 .face{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none}.hello{display:flex;gap:18px;align-items:center}.hello .face{width:112px;height:112px;box-shadow:var(--shadow)}.hello.small .face{width:84px;height:84px}.who{display:flex;gap:10px;align-items:center}
@@ -240,7 +243,7 @@ function customer(c){
   const meter=(k,t,cls='')=>`<span class="meter ${cls}" aria-hidden="true"><i style="width:${Math.round(k/t*100)}%"></i></span>`;
   let card;
   if(n){const t=GUIDE[n.n][3].length,k=t-stageOpen(c,n.n).length;
-    card=`<p class="dim">Next step in ${esc(GUIDE[n.n][0])}</p><h2>${esc(n.t)}</h2>${meter(k,t)}<p class="dim">${k} of ${t} done in this stage</p><div class="row big"><button class="main" data-a="gonext">Do this now</button></div>`}
+    card=`<p class="dim">Next step in ${esc(GUIDE[n.n][0])}</p><h2>${esc(n.t)}</h2><div class="drivebar" style="--p:${k/t}">${meter(k,t)}<span class="rig" aria-hidden="true">${TRUCK}</span></div><p class="dim">${k} of ${t} done in this stage</p><div class="row big"><button class="main" data-a="gonext">Do this now</button></div>`}
   else if(w)card=`<h2>Waiting for ${w===1?'1 reply':w+' replies'}</h2><p class="dim">Nothing else to do until they answer.</p><div class="row big"><button class="main" data-a="waits">Show them</button></div>`;
   else card=done===total?'<h2>Every stage is finished. Well done!</h2>':'<h2>Nothing to do today</h2><p class="dim">Open a stage below to look back at it.</p>';
   const rows=GUIDE.map((g,i)=>{const t=g[3].length,k=t-stageOpen(c,i).length,wait=g[3].filter(q=>st(q.id,c).s==='waiting').length,state=k===t?'ok':wait?'wait':k?'part':'none';
